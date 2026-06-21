@@ -8,31 +8,36 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PapaParse for CSV processing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <!-- SortableJS for Drag and Drop -->
-    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <!-- Shared Custom Theme -->
     <link rel="stylesheet" href="destiny-theme.css">
     
     <style>
-        .drag-item {
-            cursor: default;
-        }
-        .handle {
-            cursor: grab;
-        }
-        .handle:active {
-            cursor: grabbing;
-        }
-        /* Custom scrollbar for small lists if they get too long */
-        .sortable-list, .sortable-list-tert {
-            max-height: 400px;
+        .static-list {
+            max-height: 250px;
             overflow-y: auto;
         }
+        
+        /* Custom scrollbar for lists */
+        .static-list::-webkit-scrollbar { width: 6px; }
+        .static-list::-webkit-scrollbar-track { background: transparent; }
+        .static-list::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        .static-list::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+        /* Toast Animations */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        .toast-exit { animation: fadeOut 0.3s ease forwards; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-gray-900 text-gray-100">
 
-    <!-- Unified Header -->
     <header class="app-header">
         <div class="max-w-7xl mx-auto flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -46,112 +51,175 @@
                 </h1>
             </div>
             
-            <!-- Right Side: Standardized Actions/Meta -->
             <div class="flex items-center gap-4 text-xs md:text-sm text-gray-400">
-                <!-- Hub Link -->
+                <!-- Manifest Status Indicator -->
+                <div id="manifest-status" class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-indigo-500/10 border border-indigo-500/30 rounded-full text-xs font-medium text-indigo-300 transition-colors">
+                    <svg id="manifest-icon" class="w-3.5 h-3.5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span id="manifest-text">Loading Manifest...</span>
+                </div>
+
                 <a href="index.html" class="hover:text-white transition-colors flex items-center gap-1 group">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="group-hover:text-purple-400 transition-colors"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
                     <span class="hidden md:inline">Hub</span>
                 </a>
-
-                <!-- Author Badge -->
                 <span class="hidden md:flex items-center bg-gray-800/80 px-3 py-1.5 rounded-full border border-gray-700/50">
                     <span class="w-2 h-2 bg-purple-500 rounded-full mr-2 shadow-[0_0_8px_rgba(168,85,247,0.6)]"></span>
                     By <span class="text-purple-400 ml-1 font-bold">MrCharles</span>
                 </span>
-
-                <!-- DIM Link -->
-                <a href="https://destinyitemmanager.com/" target="_blank" class="flex items-center hover:text-white transition-colors gap-1">
-                    <span class="hidden sm:inline">Open</span> DIM
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                </a>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="flex-grow p-4 md:p-8">
+    <main class="flex-grow p-4 md:p-8 relative">
         
+        <!-- Toast Container -->
+        <div id="toast-container" class="fixed top-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+        <!-- View: Loading Manifest -->
+        <div id="view-loading" class="max-w-3xl mx-auto mt-20 text-center animate-fade-in">
+            <div class="glass-panel rounded-xl p-12 flex flex-col items-center justify-center">
+                <div class="relative w-24 h-24 mb-6">
+                    <!-- Spinner -->
+                    <svg class="w-full h-full text-blue-500/80 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <!-- Inner logo/icon -->
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <h3 class="text-3xl font-bold text-white mb-3">Syncing Destiny Manifest</h3>
+                <p class="text-gray-400 text-lg max-w-md mx-auto">Downloading the latest armor and perk data from Bungie. This may take a moment on your first visit, but will be cached for later!</p>
+            </div>
+        </div>
+
         <!-- View: Upload -->
-        <div id="view-upload" class="max-w-3xl mx-auto mt-10">
+        <div id="view-upload" class="hidden max-w-3xl mx-auto mt-10">
             <div class="glass-panel rounded-xl p-12 drop-zone flex flex-col items-center justify-center text-center cursor-pointer" id="drop-zone">
                 <input type="file" id="file-input" accept=".csv" class="hidden">
                 <div class="bg-gray-800 p-4 rounded-full inline-block mb-4 shadow-lg border border-gray-700">
                     <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 </div>
                 <h3 class="text-3xl font-bold text-gray-200 mb-3">Upload Armor CSV</h3>
-                <p class="text-gray-400 text-lg mb-6">Drag & drop your CSV file here or click to browse</p>
+                <p class="text-gray-400 text-lg mb-6">Drag & drop your DIM armor CSV here or click to browse</p>
                 <button class="bg-purple-600 hover:bg-purple-500 text-white px-8 py-3 rounded-lg font-bold transition shadow-lg border border-purple-500/50">Browse Files</button>
             </div>
         </div>
 
         <!-- View: Configuration -->
         <div id="view-config" class="hidden w-full max-w-7xl mx-auto space-y-6 animate-fade-in">
-            <!-- Explainer Block -->
-            <div class="bg-gray-800/60 border border-purple-500/30 rounded-xl p-6 shadow-lg mt-6">
-                <h3 class="text-xl font-bold text-purple-400 mb-3 flex items-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    How to Use the Armor Manager
-                </h3>
-                <ul class="text-gray-300 text-sm space-y-2 list-disc list-inside ml-4">
-                    <li><strong class="text-gray-200">Filter & Group:</strong> Use the dropdowns below to filter by Class and group by Armor Slot or Set.</li>
-                    <li><strong class="text-gray-200">Prioritize Archetypes:</strong> Drag and drop the archetypes within each pane to set your preference (top is highest priority).</li>
-                    <li><strong class="text-gray-200">Keep or Junk:</strong> Check the box next to an archetype to keep it, or uncheck to automatically mark it as junk.</li>
-                    <li><strong class="text-gray-200">Keep Logic:</strong> Check "Keep at least 1 per Name" to ensure the absolute best roll is kept even if all its archetypes are unchecked.</li>
-                    <li><strong class="text-gray-200">Process:</strong> Click "Process Armor" to generate a new CSV with "keep" and "junk" tags applied!</li>
-                </ul>
-            </div>
-
-            <!-- Toolbar -->
-            <div class="flex flex-col md:flex-row justify-between items-center bg-gray-800/80 backdrop-blur-md p-4 rounded-xl shadow-lg border border-gray-700 gap-4 sticky top-[72px] z-40">
-                <div class="flex gap-2 w-full md:w-auto">
-                    <button id="btn-tab-names" class="bg-purple-600 text-white font-bold px-5 py-2 rounded-lg transition border border-purple-500/50 flex-1 md:flex-none">Armor Names</button>
-                    <button id="btn-tab-tertiary" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold px-5 py-2 rounded-lg transition border border-gray-600 flex-1 md:flex-none">Tertiary Stats</button>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-4 items-center w-full md:w-auto">
-                    <div class="bg-gray-900/50 px-4 py-2 rounded-lg border border-gray-700 flex flex-col sm:flex-row items-center gap-3">
-                        <label class="flex items-center space-x-2 text-sm text-gray-300">
-                            <span class="font-bold text-gray-400">Class:</span>
-                            <select id="class-filter" class="bg-gray-800 text-gray-200 text-sm rounded border border-gray-600 px-2 py-1 outline-none focus:border-purple-500 transition-colors" onchange="rebuildAndRender()">
-                                <option value="All">All Classes</option>
-                                <option value="Titan">Titan</option>
-                                <option value="Hunter">Hunter</option>
-                                <option value="Warlock">Warlock</option>
-                            </select>
+            
+            <!-- Global Toolbar -->
+            <div class="flex flex-col xl:flex-row justify-between items-center bg-gray-800/80 backdrop-blur-md p-5 rounded-xl shadow-lg border border-gray-700 gap-4 sticky top-[72px] z-40">
+                
+                <div class="flex flex-col md:flex-row items-center gap-4 w-full xl:w-auto">
+                    <button id="btn-add-rule" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-bold transition shadow-lg border border-blue-500/50 w-full md:w-auto flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        Add Rule
+                    </button>
+                    
+                    <div class="w-full h-px md:w-px md:h-8 bg-gray-700 block"></div>
+                    
+                    <div class="flex flex-col lg:flex-row items-center gap-3 w-full lg:w-auto">
+                        <label class="flex items-center gap-2 cursor-pointer group bg-gray-900/50 px-4 py-2 rounded-lg border border-gray-700 w-full lg:w-auto justify-center">
+                            <input type="checkbox" id="toggle-process-exotics" class="form-checkbox h-4 w-4 text-blue-500 rounded border-gray-600 bg-black shrink-0 transition-colors">
+                            <span class="text-sm font-bold text-gray-400 group-hover:text-gray-200 transition-colors whitespace-nowrap">Sort Exotics</span>
                         </label>
-                        <div class="w-px h-4 bg-gray-700 hidden sm:block"></div>
-                        <label class="flex items-center space-x-2 text-sm text-gray-300">
-                            <span class="font-bold text-gray-400">Group By:</span>
-                            <select id="group-by" class="bg-gray-800 text-gray-200 text-sm rounded border border-gray-600 px-2 py-1 outline-none focus:border-purple-500 transition-colors" onchange="rebuildAndRender()">
-                                <option value="Slot">Armor Slot</option>
-                                <option value="Set">Armor Set</option>
-                            </select>
+                        
+                        <label class="flex items-center gap-2 cursor-pointer group bg-gray-900/50 px-4 py-2 rounded-lg border border-gray-700 w-full lg:w-auto justify-center">
+                            <input type="checkbox" id="toggle-keep-loadouts" class="form-checkbox h-4 w-4 text-blue-500 rounded border-gray-600 bg-black shrink-0 transition-colors">
+                            <span class="text-sm font-bold text-gray-400 group-hover:text-gray-200 transition-colors whitespace-nowrap">Keep DIM Loadouts</span>
                         </label>
-                        <div class="w-px h-4 bg-gray-700 hidden sm:block"></div>
-                        <label class="flex items-center space-x-2 text-sm text-gray-300 cursor-pointer">
-                            <input type="checkbox" id="show-exotics" class="form-checkbox text-purple-500 rounded bg-gray-800 border-gray-600" checked onchange="toggleExotics()">
-                            <span>Show Exotics</span>
-                        </label>
-                        <div class="w-px h-4 bg-gray-700 hidden sm:block"></div>
-                        <label class="flex items-center space-x-2 text-sm text-gray-300 cursor-pointer">
-                            <input type="checkbox" id="keep-at-least-one" class="form-checkbox text-purple-500 rounded bg-gray-800 border-gray-600" checked>
-                            <span>Keep at least 1 per Name</span>
-                        </label>
+                        
+                        <div class="flex items-center gap-3 bg-gray-900/50 px-4 py-2 rounded-lg border border-gray-700 w-full lg:w-auto justify-between">
+                            <span class="text-sm font-bold text-gray-400 whitespace-nowrap">Unspecified:</span>
+                            <div class="flex items-center bg-gray-800 rounded-lg p-1 border border-gray-600">
+                                <button id="btn-unspec-junk" class="px-4 py-1.5 text-sm font-bold rounded-md transition-colors bg-red-500/20 text-red-400 border border-red-500/30">Junk</button>
+                                <button id="btn-unspec-keep" class="px-4 py-1.5 text-sm font-bold rounded-md transition-colors text-gray-400 hover:text-gray-200">Keep</button>
+                            </div>
+                        </div>
                     </div>
-                    <button id="btn-process" class="bg-green-600 hover:bg-green-500 text-white px-8 py-2.5 rounded-lg font-bold transition shadow-lg border border-green-500/50 w-full sm:w-auto whitespace-nowrap">
+                </div>
+
+                <div class="w-full xl:w-auto">
+                    <button id="btn-process" class="bg-green-600 hover:bg-green-500 text-white px-8 py-2.5 rounded-lg font-bold transition shadow-lg border border-green-500/50 w-full whitespace-nowrap flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                         Process Armor
                     </button>
                 </div>
             </div>
 
-            <!-- Tab: Armor Names -->
-            <div id="tab-names" class="space-y-12">
-                <!-- Rendered by JS -->
+            <!-- Live Projection Banner -->
+            <div id="live-projection-banner" class="bg-gray-800/80 backdrop-blur-md p-4 rounded-xl shadow-lg border border-gray-700 flex flex-col md:flex-row justify-between items-center gap-4 transition-all z-30">
+                 <div class="flex items-center gap-3">
+                     <div class="p-1.5 bg-blue-500/20 rounded-md border border-blue-500/30">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                     </div>
+                     <span class="text-gray-200 font-bold tracking-wide">Live Inventory Projection</span>
+                 </div>
+                 <div class="flex gap-3">
+                     <div class="flex items-center gap-2 bg-green-900/40 border border-green-500/40 px-4 py-1.5 rounded-lg">
+                         <span class="text-green-500/80 text-xs font-bold uppercase tracking-wider">Keeping</span>
+                         <span id="live-keep" class="text-green-400 font-bold text-lg font-mono">0</span>
+                     </div>
+                     <div class="flex items-center gap-2 bg-red-900/40 border border-red-500/40 px-4 py-1.5 rounded-lg">
+                         <span class="text-red-500/80 text-xs font-bold uppercase tracking-wider">Junking</span>
+                         <span id="live-junk" class="text-red-400 font-bold text-lg font-mono">0</span>
+                     </div>
+                 </div>
             </div>
-            
-            <!-- Tab: Tertiary Stats -->
-            <div id="tab-tertiary" class="hidden space-y-8">
-                <!-- Rendered by JS -->
+
+            <!-- Rules Container -->
+            <div id="rules-container" class="space-y-6 pb-12 mt-6">
+                <!-- Empty State -->
+                <div id="empty-rules" class="text-center py-16 glass-panel rounded-xl border border-dashed border-gray-600">
+                    <svg class="mx-auto h-12 w-12 text-gray-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    <h3 class="text-lg font-bold text-gray-300">No Rules Configured</h3>
+                    <p class="text-gray-500 mt-2 max-w-md mx-auto">Click "Add Rule" to specify how you want to filter your armor. Specific pieces overrule sets, which overrule global archetypes.</p>
+                </div>
+                
+                <!-- Rules rendered here -->
+                <div id="rules-list" class="space-y-6"></div>
+            </div>
+        </div>
+
+        <!-- Add Rule Modal -->
+        <div id="modal-add-rule" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/70 backdrop-blur-sm px-4">
+            <div class="bg-gray-800 border border-gray-700 rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 opacity-0 transition-all duration-200" id="modal-content">
+                <div class="flex justify-between items-center p-5 border-b border-gray-700 bg-gray-900/50">
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Create New Rule
+                    </h3>
+                    <button id="btn-close-modal" class="text-gray-400 hover:text-white transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <div class="p-6 space-y-5">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-400 mb-2">Rule Type</label>
+                        <select id="modal-rule-type" class="w-full bg-gray-900 border border-gray-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-blue-500">
+                            <option value="Piece">Specific Armor Piece (Legendary)</option>
+                            <option value="Exotic">Exotic Armor Piece</option>
+                            <option value="Set">Armor Set</option>
+                            <option value="AllSets">All Sets (Global Rule)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-400 mb-2">Target <span id="modal-target-label" class="text-gray-500 font-normal">(Name)</span></label>
+                        <select id="modal-rule-target" class="w-full bg-gray-900 border border-gray-600 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-blue-500">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+                <div class="p-5 border-t border-gray-700 bg-gray-900/50 flex justify-end gap-3">
+                    <button id="btn-cancel-modal" class="px-5 py-2 rounded-lg font-bold text-gray-300 hover:bg-gray-700 transition-colors">Cancel</button>
+                    <button id="btn-confirm-rule" class="px-5 py-2 rounded-lg font-bold bg-blue-600 hover:bg-blue-500 text-white transition-colors shadow-lg shadow-blue-900/20">Add Rule</button>
+                </div>
             </div>
         </div>
 
@@ -193,81 +261,470 @@
 
     </main>
 
-    <footer class="bg-gray-900/90 border-t border-gray-800 p-6 text-center text-gray-600 text-sm w-full backdrop-blur-md mt-auto">
-        <p class="mb-2">Destiny 2 Armor Manager &bull; Concept by <span class="text-purple-400">MrCharles</span></p>
-    </footer>
-
     <script>
+        // --- Bungie Manifest & IndexedDB Cache Logic ---
+        const BUNGIE_ROOT = 'https://www.bungie.net';
+        const API_KEY = 'd7873948e4c74594845880f5aafa9b81';
+        
+        let manifest = { items: null, sets: null, perks: null, stats: null, plugSets: null };
+        let isManifestLoaded = false;
+        let manifestSetByName = {}; 
+
+        const DB_NAME = 'D2ArmorManagerManifestDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'manifest_data';
+
+        // --- Master Lists (For Zero-Count Future Proofing) ---
+        let MASTER_STATS = ['Health', 'Class', 'Weapons', 'Grenade', 'Melee', 'Super'];
+        let MASTER_ARCHETYPES = [
+            'Brawler', 'Bulwark', 'Colossus', 'Demolitionist', 'Grenadier', 'Gunner', 
+            'Paragon', 'Powerhouse', 'Reaver', 'Siegebreaker', 'Skirmisher', 'Specialist'
+        ];
+        
+        const ARCHETYPE_DEFINITIONS = {
+            'Brawler': { primary: 'Health', secondary: 'Melee' },
+            'Siegebreaker': { primary: 'Health', secondary: 'Grenade' },
+            'Colossus': { primary: 'Health', secondary: 'Super' },
+            'Bulwark': { primary: 'Health', secondary: 'Class' },
+            'Paragon': { primary: 'Melee', secondary: 'Super' },
+            'Reaver': { primary: 'Melee', secondary: 'Class' },
+            'Skirmisher': { primary: 'Melee', secondary: 'Weapons' },
+            'Grenadier': { primary: 'Grenade', secondary: 'Super' },
+            'Demolitionist': { primary: 'Grenade', secondary: 'Class' },
+            'Gunner': { primary: 'Grenade', secondary: 'Weapons' },
+            'Powerhouse': { primary: 'Super', secondary: 'Weapons' },
+            'Specialist': { primary: 'Class', secondary: 'Weapons' }
+        };
+
+        // --- UI State Tracking ---
+        let openMenus = new Set();
+        let processExotics = true;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                let request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onerror = e => reject(e);
+                request.onsuccess = e => resolve(e.target.result);
+                request.onupgradeneeded = e => {
+                    let db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+            });
+        }
+
+        async function getCachedManifest(key) {
+            try {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    let tx = db.transaction(STORE_NAME, 'readonly');
+                    let store = tx.objectStore(STORE_NAME);
+                    let req = store.get(key);
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (e) {
+                console.error("IndexedDB Get Error:", e);
+                return null;
+            }
+        }
+
+        async function setCachedManifest(key, data) {
+            try {
+                const db = await openDB();
+                return new Promise((resolve, reject) => {
+                    let tx = db.transaction(STORE_NAME, 'readwrite');
+                    let store = tx.objectStore(STORE_NAME);
+                    let req = store.put(data, key);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (e) {
+                console.error("IndexedDB Set Error:", e);
+            }
+        }
+
+        async function fetchWithCache(path, storageKey) {
+            let cached = await getCachedManifest(storageKey);
+            if (cached) return cached;
+
+            const res = await fetch(BUNGIE_ROOT + path);
+            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+            const data = await res.json();
+            await setCachedManifest(storageKey, data);
+            return data;
+        }
+
+        async function initializeManifest() {
+            const statusEl = document.getElementById('manifest-status');
+            const textEl = document.getElementById('manifest-text');
+            const iconEl = document.getElementById('manifest-icon');
+            const viewLoading = document.getElementById('view-loading');
+            const viewUpload = document.getElementById('view-upload');
+
+            try {
+                const res = await fetch(`${BUNGIE_ROOT}/Platform/Destiny2/Manifest/`, { headers: { 'X-API-Key': API_KEY } });
+                const manifestInfo = await res.json();
+                const paths = manifestInfo.Response.jsonWorldComponentContentPaths.en;
+
+                const itemsPath = paths.DestinyInventoryItemDefinition;
+                const setsPath = paths.DestinyEquipableItemSetDefinition;
+                const perksPath = paths.DestinySandboxPerkDefinition;
+                const statsPath = paths.DestinyStatDefinition;
+                const plugSetsPath = paths.DestinyPlugSetDefinition;
+
+                const [itemsData, setsData, perksData, statsData, plugSetsData] = await Promise.all([
+                    fetchWithCache(itemsPath, itemsPath),
+                    fetchWithCache(setsPath, setsPath),
+                    fetchWithCache(perksPath, perksPath),
+                    fetchWithCache(statsPath, statsPath),
+                    fetchWithCache(plugSetsPath, plugSetsPath)
+                ]);
+
+                manifest.items = itemsData;
+                manifest.sets = setsData;
+                manifest.perks = perksData;
+
+                try {
+                    const db = await openDB();
+                    let tx = db.transaction(STORE_NAME, 'readwrite');
+                    let store = tx.objectStore(STORE_NAME);
+                    let req = store.getAllKeys();
+                    req.onsuccess = () => {
+                        req.result.forEach(key => {
+                            if (key !== itemsPath && key !== setsPath && key !== perksPath) {
+                                store.delete(key);
+                            }
+                        });
+                    };
+                } catch(e) {}
+
+                Object.values(manifest.sets).forEach(setDef => {
+                    if (setDef.displayProperties && setDef.displayProperties.name) {
+                        manifestSetByName[setDef.displayProperties.name] = setDef;
+                    }
+                });
+
+                isManifestLoaded = true;
+                
+                if (textEl) textEl.innerText = "Manifest Ready";
+                if (statusEl) {
+                    statusEl.classList.replace('bg-indigo-500/10', 'bg-emerald-500/10');
+                    statusEl.classList.replace('border-indigo-500/30', 'border-emerald-500/30');
+                    statusEl.classList.replace('text-indigo-300', 'text-emerald-300');
+                }
+                if (iconEl) {
+                    iconEl.classList.remove('animate-spin');
+                    iconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>`;
+                }
+            } catch (e) {
+                console.error("Failed to load Bungie Manifest:", e);
+                if (textEl) textEl.innerText = "Manifest Failed";
+                if (statusEl) {
+                    statusEl.classList.replace('bg-indigo-500/10', 'bg-red-500/10');
+                    statusEl.classList.replace('border-indigo-500/30', 'border-red-500/30');
+                    statusEl.classList.replace('text-indigo-300', 'text-red-300');
+                }
+                if (iconEl) {
+                    iconEl.classList.remove('animate-spin');
+                    iconEl.innerHTML = `<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>`;
+                }
+                showToast("Failed to fetch manifest. Features may be limited.", "error");
+            } finally {
+                if (viewLoading && viewUpload) {
+                    viewLoading.classList.add('hidden');
+                    viewUpload.classList.remove('hidden');
+                    viewUpload.classList.add('animate-fade-in');
+                }
+            }
+        }
+
         // --- State ---
-        let inventoryData = {}; 
-        let archetypesWithTertiary = {}; 
-        let globalData = null; // Store parsed data for re-running logic
+        let globalData = null; 
         let processedCSVBlob = null;
+        
+        let availableData = {
+            pieces: new Set(),
+            exotics: new Set(),
+            sets: new Set(),
+            archetypes: new Set(),
+            tertiary: new Set(),
+            tuning: new Set(),
+            slots: new Set(['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items'])
+        };
+
+        let rules = []; 
+        let keepUnspecified = false;
+        let keepLoadouts = true;
 
         // --- DOM Elements ---
         const elUpload = document.getElementById('view-upload');
         const elConfig = document.getElementById('view-config');
         const elResults = document.getElementById('view-results');
-        const tabNamesBtn = document.getElementById('btn-tab-names');
-        const tabTertBtn = document.getElementById('btn-tab-tertiary');
-        const tabNamesContent = document.getElementById('tab-names');
-        const tabTertContent = document.getElementById('tab-tertiary');
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('file-input');
+        const toastContainer = document.getElementById('toast-container');
+        
+        const modal = document.getElementById('modal-add-rule');
+        const modalContent = document.getElementById('modal-content');
+        const modalRuleType = document.getElementById('modal-rule-type');
+        const modalRuleTarget = document.getElementById('modal-rule-target');
+        const modalLabel = document.getElementById('modal-target-label');
 
-        // --- Initialization ---
+        const btnUnspecJunk = document.getElementById('btn-unspec-junk');
+        const btnUnspecKeep = document.getElementById('btn-unspec-keep');
+
+        // Helpers
+        function toTitleCase(str) {
+            if (!str) return '';
+            return str.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+        
+        function capStats(s) {
+            if (!s) return 'None';
+            s = s.toString().trim();
+            return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : 'None';
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast-enter p-4 rounded-lg shadow-xl border flex items-center gap-3 backdrop-blur-md pointer-events-auto min-w-[250px]`;
+            
+            let icon = '';
+            if (type === 'error') {
+                toast.classList.add('bg-red-900/80', 'border-red-500/50', 'text-white');
+                icon = `<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+            } else if (type === 'success') {
+                toast.classList.add('bg-green-900/80', 'border-green-500/50', 'text-white');
+                icon = `<svg class="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
+            } else {
+                toast.classList.add('bg-gray-800/90', 'border-gray-600', 'text-white');
+                icon = `<svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+            }
+
+            toast.innerHTML = `${icon} <span class="font-medium text-sm">${message}</span>`;
+            toastContainer.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.replace('toast-enter', 'toast-exit');
+                toast.addEventListener('animationend', () => toast.remove());
+            }, 3500);
+        }
+
+        // Helper for Archetype Tooltip Extraction
+        function getArchetypeTooltip(archName) {
+            const def = ARCHETYPE_DEFINITIONS[toTitleCase(archName)];
+            if (def) {
+                return `
+                    <div class="flex flex-col gap-1 w-full min-w-[120px]">
+                        <div class="flex justify-between gap-4"><span class="text-gray-400">Primary:</span> <span class="text-blue-300 font-bold">${def.primary}</span></div>
+                        <div class="flex justify-between gap-4"><span class="text-gray-400">Secondary:</span> <span class="text-blue-300 font-bold">${def.secondary}</span></div>
+                    </div>
+                `;
+            }
+            return `<span class="text-gray-400">Standard Armor Distribution</span>`;
+        }
+
+        function loadPreferences() {
+            try {
+                let raw = localStorage.getItem('d2_armor_manager_rules_v2');
+                if (raw) {
+                    let parsed = JSON.parse(raw);
+                    rules = parsed.rules || [];
+                    keepUnspecified = parsed.keepUnspecified || false;
+                    keepLoadouts = parsed.keepLoadouts !== undefined ? parsed.keepLoadouts : true;
+                    processExotics = parsed.processExotics !== undefined ? parsed.processExotics : true;
+                    
+                    // Migration for legacy rule structures
+                    rules.forEach(rule => {
+                        ['archetypes', 'tertiary', 'tuning'].forEach(key => {
+                            if (rule[key] && rule[key].keepAll === undefined) {
+                                rule[key].keepAll = true; 
+                                rule[key].available = [];
+                            }
+                        });
+                        if (rule.slots && rule.slots.keepOnePerSet === undefined) {
+                            rule.slots.keepOnePerSet = true;
+                        }
+                    });
+                }
+            } catch (e) { console.error("Error parsing prefs", e); }
+            updateUnspecToggleUI();
+        }
+
+        function savePreferences() {
+            localStorage.setItem('d2_armor_manager_rules_v2', JSON.stringify({
+                rules: rules,
+                keepUnspecified: keepUnspecified,
+                keepLoadouts: keepLoadouts,
+                processExotics: processExotics
+            }));
+            updateLiveCounts();
+        }
+
+        function updateUnspecToggleUI() {
+            if (keepUnspecified) {
+                btnUnspecKeep.className = "px-4 py-1.5 text-sm font-bold rounded-md transition-colors bg-green-500/20 text-green-400 border border-green-500/30 shadow-sm";
+                btnUnspecJunk.className = "px-4 py-1.5 text-sm font-bold rounded-md transition-colors text-gray-500 hover:text-gray-300";
+            } else {
+                btnUnspecJunk.className = "px-4 py-1.5 text-sm font-bold rounded-md transition-colors bg-red-500/20 text-red-400 border border-red-500/30 shadow-sm";
+                btnUnspecKeep.className = "px-4 py-1.5 text-sm font-bold rounded-md transition-colors text-gray-500 hover:text-gray-300";
+            }
+            updateLiveCounts();
+        }
+
+        btnUnspecJunk.onclick = () => { keepUnspecified = false; updateUnspecToggleUI(); savePreferences(); };
+        btnUnspecKeep.onclick = () => { keepUnspecified = true; updateUnspecToggleUI(); savePreferences(); };
+
         document.addEventListener('DOMContentLoaded', () => {
-            setupDragAndDrop();
+            loadPreferences();
+            initializeManifest();
+            
+            const toggleLoadouts = document.getElementById('toggle-keep-loadouts');
+            if (toggleLoadouts) {
+                toggleLoadouts.checked = keepLoadouts;
+                toggleLoadouts.addEventListener('change', (e) => {
+                    keepLoadouts = e.target.checked;
+                    savePreferences();
+                    updateLiveCounts();
+                });
+            }
 
-            tabNamesBtn.onclick = () => {
-                tabNamesBtn.className = "bg-purple-600 text-white font-bold px-5 py-2 rounded-lg transition border border-purple-500/50 flex-1 md:flex-none";
-                tabTertBtn.className = "bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold px-5 py-2 rounded-lg transition border border-gray-600 flex-1 md:flex-none";
-                tabNamesContent.classList.remove('hidden');
-                tabTertContent.classList.add('hidden');
-            };
-
-            tabTertBtn.onclick = () => {
-                tabTertBtn.className = "bg-purple-600 text-white font-bold px-5 py-2 rounded-lg transition border border-purple-500/50 flex-1 md:flex-none";
-                tabNamesBtn.className = "bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold px-5 py-2 rounded-lg transition border border-gray-600 flex-1 md:flex-none";
-                tabTertContent.classList.remove('hidden');
-                tabNamesContent.classList.add('hidden');
-            };
+            const toggleExotics = document.getElementById('toggle-process-exotics');
+            if (toggleExotics) {
+                toggleExotics.checked = processExotics;
+                toggleExotics.addEventListener('change', (e) => {
+                    processExotics = e.target.checked;
+                    savePreferences();
+                    updateLiveCounts();
+                });
+            }
+            
+            dropZone.addEventListener('click', () => fileInput.click());
+            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-purple-500', 'bg-gray-800/80'); });
+            dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.classList.remove('border-purple-500', 'bg-gray-800/80'); });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('border-purple-500', 'bg-gray-800/80');
+                if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+            });
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length) processFile(e.target.files[0]);
+            });
 
             document.getElementById('btn-process').onclick = processArmor;
             document.getElementById('btn-back').onclick = () => {
                 elResults.classList.add('hidden');
                 elConfig.classList.remove('hidden');
             };
+            
+            // Modal Events
+            document.getElementById('btn-add-rule').onclick = openModal;
+            document.getElementById('btn-close-modal').onclick = closeModal;
+            document.getElementById('btn-cancel-modal').onclick = closeModal;
+            document.getElementById('btn-confirm-rule').onclick = addRule;
+            modalRuleType.onchange = updateModalTargets;
+            
+            // UI Event Delegation for Rule Edits
+            document.getElementById('rules-list').addEventListener('click', e => {
+                // Add Item Badge Pill
+                const addBadgeBtn = e.target.closest('.btn-add-item-badge');
+                if (addBadgeBtn) {
+                    const ruleId = addBadgeBtn.dataset.ruleId;
+                    const key = addBadgeBtn.dataset.key;
+                    const val = addBadgeBtn.dataset.val;
+                    if (val) {
+                        const rule = rules.find(r => r.id === ruleId);
+                        if (!rule[key].kept.includes(val)) {
+                            rule[key].kept.push(val);
+                            savePreferences();
+                            renderRulesList();
+                        }
+                    }
+                }
+                
+                // Remove Item Button
+                const delBtn = e.target.closest('.btn-remove-item');
+                if (delBtn) {
+                    const ruleId = delBtn.dataset.ruleId;
+                    const key = delBtn.dataset.key;
+                    const val = delBtn.dataset.val;
+                    const rule = rules.find(r => r.id === ruleId);
+                    rule[key].kept = rule[key].kept.filter(x => x !== val);
+                    savePreferences();
+                    renderRulesList();
+                }
+                
+                // Delete Rule Button
+                const deleteRuleBtn = e.target.closest('.btn-delete-rule');
+                if (deleteRuleBtn) {
+                    const ruleId = deleteRuleBtn.dataset.ruleId;
+                    rules = rules.filter(r => r.id !== ruleId);
+                    savePreferences();
+                    renderRulesList();
+                    showToast("Rule Deleted", "info");
+                }
+            });
+
+            document.getElementById('rules-list').addEventListener('change', e => {
+                // Keep All Toggle Checkbox
+                const keepAllCb = e.target.closest('.keep-all-cb');
+                if (keepAllCb) {
+                    const ruleId = keepAllCb.dataset.ruleId;
+                    const key = keepAllCb.dataset.key;
+                    const rule = rules.find(r => r.id === ruleId);
+                    rule[key].keepAll = keepAllCb.checked;
+                    savePreferences();
+                    renderRulesList();
+                }
+                
+                // Slots specific checkbox toggle
+                const slotCb = e.target.closest('.slot-cb');
+                if (slotCb) {
+                    const ruleId = slotCb.dataset.ruleId;
+                    const val = slotCb.dataset.val;
+                    const rule = rules.find(r => r.id === ruleId);
+                    if (slotCb.checked) {
+                        if (!rule.slots.kept.includes(val)) rule.slots.kept.push(val);
+                    } else {
+                        rule.slots.kept = rule.slots.kept.filter(x => x !== val);
+                    }
+                    savePreferences();
+                    renderRulesList();
+                }
+
+                // Force 1 Per Set Toggle
+                const keepOneCb = e.target.closest('.keep-one-per-set-cb');
+                if (keepOneCb) {
+                    const ruleId = keepOneCb.dataset.ruleId;
+                    const rule = rules.find(r => r.id === ruleId);
+                    rule.slots.keepOnePerSet = keepOneCb.checked;
+                    savePreferences();
+                    renderRulesList();
+                }
+
+                // Add Toggle state preservation
+                const toggleCb = e.target.closest('.menu-toggle');
+                if (toggleCb) {
+                    if (toggleCb.checked) openMenus.add(toggleCb.id);
+                    else openMenus.delete(toggleCb.id);
+                }
+            });
         });
 
-        // --- File Handling ---
-        function setupDragAndDrop() {
-            dropZone.addEventListener('click', () => fileInput.click());
-            
-            dropZone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropZone.classList.add('border-purple-500', 'bg-gray-800/80');
+        function isRowExotic(row) {
+            const clean = v => (v||'').toString().trim();
+            let isExotic = false;
+            ['Tier', 'Rarity', 'Equippable'].forEach(key => {
+                if (clean(row[key]).toLowerCase() === 'exotic') isExotic = true;
             });
-            
-            dropZone.addEventListener('dragleave', (e) => {
-                e.preventDefault();
-                dropZone.classList.remove('border-purple-500', 'bg-gray-800/80');
-            });
-
-            dropZone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropZone.classList.remove('border-purple-500', 'bg-gray-800/80');
-                if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
-            });
-            
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files.length) processFile(e.target.files[0]);
-            });
+            return isExotic;
         }
 
         function processFile(file) {
             if (file.type !== "text/csv" && !file.name.endsWith('.csv')) {
-                alert("Please upload a valid CSV file.");
+                showToast("Please upload a valid CSV file.", "error");
                 return;
             }
 
@@ -277,419 +734,710 @@
                 transformHeader: h => h.trim(),
                 complete: function(results) {
                     globalData = results.data;
-                    buildDataStructures();
-                    renderUI();
+                    
+                    const headers = results.meta.fields || [];
+                    const hasCustomFields = headers.some(h => h.toLowerCase().includes('archetype') || h.toLowerCase().includes('tertiary'));
+                    if (!hasCustomFields) {
+                        showToast("Standard DIM CSV detected. Custom Arch/Tuning fields will default to 'Standard'.", "info");
+                    }
+
+                    extractAvailableData();
+                    
+                    // Update available options for any pre-existing rules based on the new CSV data
+                    rules.forEach(rule => {
+                        let opts = getOptionsForTarget(rule.type, rule.target);
+                        if(rule.archetypes) rule.archetypes.available = opts.archetypes;
+                        if(rule.tertiary) rule.tertiary.available = opts.tertiary;
+                        if(rule.tuning) rule.tuning.available = opts.tuning;
+                    });
+                    
+                    renderRulesList();
+                    updateLiveCounts();
+                    
                     elUpload.classList.add('hidden');
                     elConfig.classList.remove('hidden');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
+                    showToast("CSV Loaded Successfully", "success");
                 },
                 error: function(err) {
-                    alert("Error parsing CSV: " + err.message);
+                    showToast("Error parsing CSV: " + err.message, "error");
                 }
             });
         }
 
         function getSlotGroup(row) {
-            let t = (row['Type'] || row['Slot'] || '').toLowerCase();
+            let t = (row['Type'] || row['Slot'] || row['Armor Slot'] || '').toLowerCase();
+            
             if (t.includes('helmet') || t.includes('mask') || t.includes('casque') || t.includes('hood') || t.includes('cowl') || t.includes('cover') || t.includes('helm')) return 'Helmets';
             if (t.includes('gauntlet') || t.includes('grip') || t.includes('glove') || t.includes('wrap') || t.includes('grasp')) return 'Gauntlets';
             if (t.includes('chest') || t.includes('vest') || t.includes('robe') || t.includes('plate') || t.includes('harness') || t.includes('cuirass') || t.includes('rig') || t.includes('heart')) return 'Chest Armor';
             if (t.includes('leg') || t.includes('boot') || t.includes('stride') || t.includes('pant') || t.includes('greave') || t.includes('step')) return 'Leg Armor';
-            if (t.includes('cloak') || t.includes('mark') || t.includes('bond')) return 'Class Items';
+            if (t.includes('cloak') || t.includes('mark') || t.includes('bond') || t.includes('class item')) return 'Class Items';
+            
             return 'Other';
         }
 
-        function getArmorSet(name) {
-            const slotWords = [
-                'helmet', 'helm', 'mask', 'hood', 'cowl', 'cover', 'casque', 'crown', 'head', 'visage', 'face', 'coronet', 'horn',
-                'gauntlets', 'grips', 'gloves', 'wraps', 'grasps', 'brace', 'paws', 'arms', 'grip', 'glove', 'pauldron', 'pauldrons', 'manipulators', 'sunbracers', 'karnstein', 'claws',
-                'chest armor', 'plate', 'vestment', 'vestments', 'vest', 'harness', 'cuirass', 'rig', 'heart', 'robes', 'robe', 'mantle', 'jacket', 'tunic',
-                'leg armor', 'boots', 'strides', 'pants', 'greaves', 'steps', 'shoes', 'legs', 'stand asides', 'treads', 'stompers', 'strut',
-                'titan mark', 'hunter cloak', 'warlock bond', 'mark', 'bond', 'cloak', 'band'
-            ];
+        function getArmorSet(name, hash) {
+            if (isManifestLoaded && hash && manifest.items[hash]) {
+                const itemDef = manifest.items[hash];
+                const setHash = itemDef.equippingBlock?.equipableItemSetHash;
+                if (setHash && manifest.sets[setHash]) {
+                    return manifest.sets[setHash].displayProperties?.name || name;
+                }
+            }
+            
+            const slotWords = ['helmet','helm','mask','hood','cowl','cover','casque','crown','head','visage','face','coronet','horn','gauntlets','grips','gloves','wraps','grasps','brace','paws','arms','grip','glove','pauldron','pauldrons','manipulators','sunbracers','karnstein','claws','chest armor','plate','vestment','vestments','vest','harness','cuirass','rig','heart','robes','robe','mantle','jacket','tunic','leg armor','boots','strides','pants','greaves','steps','shoes','legs','stand asides','treads','stompers','strut','titan mark','hunter cloak','warlock bond','mark','bond','cloak','band'];
             let words = name.split(' ');
             while (words.length > 1) {
                 let lastWord = words[words.length - 1].toLowerCase();
                 let lastTwoWords = words.length > 2 ? words[words.length - 2].toLowerCase() + ' ' + lastWord : '';
-                if (slotWords.includes(lastTwoWords)) {
-                    words.splice(-2, 2);
-                } else if (slotWords.includes(lastWord)) {
-                    words.pop();
-                } else {
-                    break;
-                }
+                if (slotWords.includes(lastTwoWords)) { words.splice(-2, 2); } 
+                else if (slotWords.includes(lastWord)) { words.pop(); } 
+                else { break; }
             }
             return words.join(' ').trim();
         }
 
-        function buildDataStructures() {
-            inventoryData = {};
-            archetypesWithTertiary = {};
-            
-            const classFilter = document.getElementById('class-filter') ? document.getElementById('class-filter').value : 'All';
-            const groupBy = document.getElementById('group-by') ? document.getElementById('group-by').value : 'Slot';
+        function extractAvailableData() {
+            availableData.pieces.clear();
+            availableData.exotics.clear();
+            availableData.sets.clear();
+            availableData.archetypes.clear();
+            availableData.tertiary.clear();
+            availableData.tuning.clear();
 
             globalData.forEach(row => {
                 let clean = v => (v||'').toString().trim();
                 let name = clean(row['Name']);
-                let arch = clean(row['Archetype']);
-                let tert = clean(row['Tertiary Stat']);
-                let tier = clean(row['Tier']);
-                let rarity = clean(row['Rarity']);
-                let equippable = clean(row['Equippable'] || row['Class']);
-                let isExotic = tier.toLowerCase() === 'exotic' || rarity.toLowerCase() === 'exotic';
-                
                 if (!name) return;
-                
-                if (classFilter !== 'All' && equippable && equippable.toLowerCase() !== classFilter.toLowerCase()) {
-                    return;
-                }
 
-                let section = '';
-                let keyName = '';
-                if (groupBy === 'Slot') {
-                    section = getSlotGroup(row);
-                    keyName = name;
+                let hash = clean(row['Hash']) || clean(row['Item Hash']) || clean(row['ItemHash']);
+                
+                let arch = capStats(clean(row['Archetype']) || clean(row['Archetypes']));
+                let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']));
+                let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']));
+                
+                let isExotic = isRowExotic(row);
+
+                if (isExotic) {
+                    availableData.exotics.add(name);
                 } else {
-                    section = isExotic ? 'Exotics' : 'Armor Sets';
-                    keyName = isExotic ? name : getArmorSet(name);
-                }
-
-                if (!inventoryData[section]) inventoryData[section] = {};
-                if (!inventoryData[section][keyName]) {
-                    inventoryData[section][keyName] = {
-                        archetypes: new Set(),
-                        isExotic: isExotic
-                    };
+                    availableData.pieces.add(name);
+                    availableData.sets.add(getArmorSet(name, hash));
                 }
                 
-                if (arch) {
-                    inventoryData[section][keyName].archetypes.add(arch);
-                    if (!archetypesWithTertiary[arch]) {
-                        archetypesWithTertiary[arch] = new Set();
-                    }
-                    if (tert) {
-                        archetypesWithTertiary[arch].add(tert);
-                    }
-                }
+                if (arch && arch !== 'None') availableData.archetypes.add(arch);
+                if (tert && tert !== 'None') availableData.tertiary.add(tert);
+                if (tuning && tuning !== 'None') availableData.tuning.add(tuning);
             });
         }
 
-        function renderUI() {
-            // --- 1. Armor Names Tab ---
-            let namesHtml = '';
-            const groupBy = document.getElementById('group-by') ? document.getElementById('group-by').value : 'Slot';
-            let sectionOrder = [];
+        function openModal() {
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modalContent.classList.remove('scale-95', 'opacity-0');
+            modalContent.classList.add('scale-100', 'opacity-100');
             
-            if (groupBy === 'Slot') {
-                sectionOrder = ['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items', 'Other'];
-            } else {
-                sectionOrder = ['Exotics', 'Armor Sets'];
+            modalRuleType.value = 'Piece';
+            updateModalTargets();
+        }
+
+        function closeModal() {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        }
+
+        function updateModalTargets() {
+            let type = modalRuleType.value;
+            let options = [];
+            
+            if (type === 'Piece') {
+                options = Array.from(availableData.pieces).sort();
+                modalLabel.innerText = "(Legendary Armor Name)";
+            } else if (type === 'Exotic') {
+                options = Array.from(availableData.exotics).sort();
+                modalLabel.innerText = "(Exotic Armor Name)";
+            } else if (type === 'Set') {
+                options = Array.from(availableData.sets).sort();
+                modalLabel.innerText = "(Set Root Name)";
+            } else if (type === 'AllSets') {
+                options = ['All Legendary Armor'];
+                modalLabel.innerText = "(Global Rule)";
+            } else if (type === 'Archetype') {
+                options = Array.from(availableData.archetypes).sort();
+                modalLabel.innerText = "(Base Stat Tier)";
             }
-            
-            sectionOrder.forEach(section => {
-                if (!inventoryData[section] || Object.keys(inventoryData[section]).length === 0) return;
-                
-                let names = Object.keys(inventoryData[section]).sort();
-                
-                let gridClass = "flex overflow-x-auto gap-6 pb-4 custom-scrollbar snap-x";
-                
-                namesHtml += `<div class="mb-12">
-                    <h2 class="text-3xl font-black text-white tracking-tight mb-6 flex items-center gap-3">
-                        <div class="h-8 w-2 bg-purple-500 rounded-full"></div>
-                        ${section}
-                    </h2>
-                    <div class="${gridClass}">`;
-                    
-                names.forEach(name => {
-                    let itemData = inventoryData[section][name];
-                    let archs = Array.from(itemData.archetypes).sort();
-                    let isExotic = itemData.isExotic;
-                    
-                    let exoticIndicator = isExotic ? '<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-900/50 text-yellow-400 border border-yellow-500/30">Exotic</span>' : '';
-                    let displayClass = isExotic ? 'name-pane exotic-item' : 'name-pane';
-                    let baseItemClass = "bg-gray-800/60 backdrop-blur-sm p-5 rounded-2xl flex flex-col border border-gray-700/80 shadow-lg hover:border-purple-500/30 transition-colors min-w-[280px] snap-center flex-shrink-0";
-                    
-                    namesHtml += `
-                        <div class="${displayClass} ${baseItemClass}" data-name="${name}">
-                            <div class="flex items-center mb-1">
-                                <h3 class="text-[17px] font-bold text-gray-100 truncate" title="${name}">${name}</h3>
-                                ${exoticIndicator}
-                            </div>
-                            <p class="text-[11px] text-purple-400/80 mb-4 uppercase tracking-widest font-bold">Select & Drag to Order</p>
-                            <ul class="sortable-list space-y-2 flex-grow custom-scrollbar">
-                    `;
-                    
-                    if (archs.length === 0) {
-                        namesHtml += `<li class="text-sm text-gray-500 italic p-2 text-center bg-gray-900/50 rounded-lg">No archetypes mapped</li>`;
-                    } else {
-                        archs.forEach(arch => {
-                            namesHtml += `
-                                <li class="flex items-center gap-3 bg-gray-900/80 p-2.5 rounded-xl border border-gray-700 drag-item group hover:border-gray-500 transition-colors" data-id="${arch}">
-                                    <svg class="w-5 h-5 text-gray-600 handle group-hover:text-gray-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
-                                    <input type="checkbox" class="form-checkbox h-4.5 w-4.5 text-purple-500 rounded border-gray-600 bg-black keep-cb cursor-pointer" checked>
-                                    <span class="text-sm text-gray-200 truncate font-semibold capitalize select-none">${arch}</span>
-                                </li>
-                            `;
-                        });
-                    }
-                    
-                    namesHtml += `</ul></div>`;
-                });
-                
-                namesHtml += `</div></div>`;
-            });
-            
-            if (!namesHtml) namesHtml = `<p class="text-gray-400 text-center text-xl mt-12">No valid armor data found in CSV.</p>`;
-            tabNamesContent.innerHTML = namesHtml;
-            
-            // --- 2. Tertiary Stats Tab ---
-            let tertHtml = '';
-            let allArchs = Object.keys(archetypesWithTertiary).sort();
-            
-            if (allArchs.length === 0) {
-                tertHtml = `<p class="text-gray-400 text-center text-xl mt-12">No tertiary stats mapped.</p>`;
-            } else {
-                tertHtml += `<div class="flex overflow-x-auto gap-6 pb-4 custom-scrollbar snap-x">`;
-                allArchs.forEach(arch => {
-                    let terts = Array.from(archetypesWithTertiary[arch]).sort();
-                    
-                    tertHtml += `
-                        <div class="bg-gray-800/60 backdrop-blur-sm p-5 rounded-2xl flex flex-col arch-pane border border-gray-700/80 shadow-lg hover:border-purple-500/30 transition-colors min-w-[280px] snap-center flex-shrink-0" data-arch="${arch}">
-                            <h3 class="text-[17px] font-bold text-gray-100 mb-1 truncate capitalize" title="${arch}">${arch}</h3>
-                            <p class="text-[11px] text-purple-400/80 mb-4 uppercase tracking-widest font-bold">Select & Drag to Order</p>
-                            <ul class="sortable-list-tert space-y-2 flex-grow custom-scrollbar">
-                    `;
-                    
-                    if (terts.length === 0) {
-                        tertHtml += `<li class="text-sm text-gray-500 italic p-2 text-center bg-gray-900/50 rounded-lg">No stats mapped</li>`;
-                    } else {
-                        terts.forEach(tert => {
-                            tertHtml += `
-                                <li class="flex items-center gap-3 bg-gray-900/80 p-2.5 rounded-xl border border-gray-700 drag-item group hover:border-gray-500 transition-colors" data-id="${tert}">
-                                    <svg class="w-5 h-5 text-gray-600 handle group-hover:text-gray-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
-                                    <input type="checkbox" class="form-checkbox h-4.5 w-4.5 text-purple-500 rounded border-gray-600 bg-black keep-cb cursor-pointer" checked>
-                                    <span class="text-sm text-gray-200 truncate font-semibold capitalize select-none">${tert}</span>
-                                </li>
-                            `;
-                        });
-                    }
-                    
-                    tertHtml += `</ul></div>`;
-                });
-                tertHtml += `</div>`;
-            }
-            
-            tabTertContent.innerHTML = tertHtml;
-            
-            // --- 3. Initialize SortableJS ---
-            document.querySelectorAll('.sortable-list, .sortable-list-tert').forEach(el => {
-                new Sortable(el, {
-                    animation: 150,
-                    handle: '.handle',
-                    ghostClass: 'opacity-40',
-                    dragClass: 'shadow-2xl',
-                });
-            });
-            
-            toggleExotics();
+
+            modalRuleTarget.innerHTML = options.map(o => `<option value="${o.replace(/"/g, '&quot;')}">${o}</option>`).join('');
         }
 
-        function rebuildAndRender() {
-            buildDataStructures();
-            renderUI();
-        }
+        function getOptionsForTarget(type, target) {
+            let possibleSlots = new Set();
+            let possibleArchs = new Set();
+            let possibleTert = new Set();
+            let possibleTuning = new Set();
 
-        function toggleExotics() {
-            const showExotics = document.getElementById('show-exotics').checked;
-            document.querySelectorAll('.exotic-item').forEach(el => {
-                if (showExotics) {
-                    el.classList.remove('hidden');
-                } else {
-                    el.classList.add('hidden');
-                }
-            });
-        }
-
-        // --- Core Logic ---
-        function processArmor() {
-            // Build Priority Maps
-            let nameConfig = {};
-            document.querySelectorAll('.name-pane').forEach(pane => {
-                let keyName = pane.getAttribute('data-name');
-                let kept = [];
-                let all = [];
-                pane.querySelectorAll('li').forEach(li => {
-                    let id = li.getAttribute('data-id');
-                    all.push(id);
-                    let cb = li.querySelector('.keep-cb');
-                    if (cb && cb.checked) {
-                        kept.push(id);
-                    }
-                });
-                if (kept.length === 0 && all.length > 0) {
-                    kept = [all[0]];
-                }
-                nameConfig[keyName] = { kept, all };
-            });
-
-            let archConfig = {};
-            document.querySelectorAll('.arch-pane').forEach(pane => {
-                let arch = pane.getAttribute('data-arch');
-                let kept = [];
-                let all = [];
-                pane.querySelectorAll('li').forEach(li => {
-                    let id = li.getAttribute('data-id');
-                    all.push(id);
-                    let cb = li.querySelector('.keep-cb');
-                    if (cb && cb.checked) {
-                        kept.push(id);
-                    }
-                });
-                if (kept.length === 0 && all.length > 0) {
-                    kept = [all[0]];
-                }
-                archConfig[arch] = { kept, all };
-                        });
-
-            let keepAtLeastOne = document.getElementById('keep-at-least-one').checked;
-            let groupBy = document.getElementById('group-by') ? document.getElementById('group-by').value : 'Slot';
-            let classFilter = document.getElementById('class-filter') ? document.getElementById('class-filter').value : 'All';
-            let keptCount = 0;
-            
-            // Map data and assign priorities
-            let processedData = [];
-            
-            globalData.forEach((row, index) => {
+            globalData.forEach(row => {
                 let clean = v => (v||'').toString().trim();
                 let name = clean(row['Name']);
-                let arch = clean(row['Archetype']);
-                let tert = clean(row['Tertiary Stat']);
-                let tier = Number(row['Tier']) || 0;
-                let tierStr = clean(row['Tier']);
-                let rarity = clean(row['Rarity']);
-                let equippable = clean(row['Equippable'] || row['Class']);
-                let isExotic = tierStr.toLowerCase() === 'exotic' || rarity.toLowerCase() === 'exotic';
+                let hash = clean(row['Hash']) || clean(row['Item Hash']) || clean(row['ItemHash']);
                 
-                if (classFilter !== 'All' && equippable && equippable.toLowerCase() !== classFilter.toLowerCase()) {
-                    return;
+                let isExotic = isRowExotic(row);
+                let set = isExotic ? null : getArmorSet(name, hash);
+                let arch = capStats(clean(row['Archetype']) || clean(row['Archetypes']));
+                
+                let matches = false;
+                if (type === 'Piece' && name === target && !isExotic) matches = true;
+                if (type === 'Exotic' && name === target && isExotic) matches = true;
+                if (type === 'Set' && set === target && !isExotic) matches = true;
+                if (type === 'AllSets' && !isExotic) matches = true;
+                if (type === 'Archetype' && arch === target) matches = true;
+
+                if (matches) {
+                    possibleSlots.add(getSlotGroup(row));
+                    if (arch && arch !== 'None') possibleArchs.add(arch);
+                    let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']));
+                    if (tert && tert !== 'None') possibleTert.add(tert);
+                    let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']));
+                    if (tuning && tuning !== 'None') possibleTuning.add(tuning);
                 }
-                
-                let keyName = name;
-                if (groupBy === 'Set') {
-
-                    keyName = isExotic ? name : getArmorSet(name);
-                }
-                
-                row['Tag'] = ''; // reset tag
-                
-                let archData = nameConfig[keyName];
-                let archPriority = -1;
-                let archValid = false;
-                
-                if (archData && archData.all.includes(arch)) {
-                    archPriority = archData.all.indexOf(arch);
-                    archValid = archData.kept.includes(arch);
-                }
-
-                let tertData = archConfig[arch];
-                let tertPriority = 0;
-                let tertValid = true;
-
-                if (tertData && tertData.all.length > 0) {
-                    if (tertData.all.includes(tert)) {
-                        tertPriority = tertData.all.indexOf(tert);
-                        tertValid = tertData.kept.includes(tert);
-                    } else {
-                        tertValid = false;
-                    }
-                }
-
-                let isValid = archValid && tertValid;
-                
-                processedData.push({
-                    original: row,
-                    name: name,
-                    keyName: keyName,
-                    arch: arch,
-                    tert: tert,
-                    tier: tier,
-                    archPriority: archPriority,
-                    tertPriority: tertPriority,
-                    isValid: isValid
-                });
-            });
-
-            // Grouping logic for "Keep at least 1" and general keeping
-            let itemsByName = {};
-            processedData.forEach(item => {
-                if (!itemsByName[item.name]) itemsByName[item.name] = [];
-                itemsByName[item.name].push(item);
             });
             
-            for (let name in itemsByName) {
-                let items = itemsByName[name];
+            return {
+                slots: Array.from(possibleSlots).sort(),
+                archetypes: Array.from(new Set([...possibleArchs, ...MASTER_ARCHETYPES])).sort(),
+                tertiary: Array.from(new Set([...possibleTert, ...MASTER_STATS])).sort(),
+                tuning: Array.from(new Set([...possibleTuning, ...MASTER_STATS])).sort()
+            };
+        }
+
+        // --- Dynamic Cascading Counts ---
+        function getCascadingCounts(rule) {
+            let counts = {
+                slots: {}, totalSlots: 0,
+                archetypes: {}, totalArch: 0,
+                tertiary: {}, totalTert: 0,
+                tuning: {}, totalTuning: 0
+            };
+            if (!globalData) return counts;
+
+            globalData.forEach(row => {
+                let clean = v => (v||'').toString().trim();
+                let name = clean(row['Name']);
+                if (!name) return;
                 
-                items.sort((a, b) => {
-                    let aP = a.archPriority === -1 ? 999 : a.archPriority;
-                    let bP = b.archPriority === -1 ? 999 : b.archPriority;
-                    if (aP !== bP) return aP - bP;
-                    
-                    let aT = a.tertPriority === -1 ? 999 : a.tertPriority;
-                    let bT = b.tertPriority === -1 ? 999 : b.tertPriority;
-                    if (aT !== bT) return aT - bT;
-                    
-                    return b.tier - a.tier;
-                });
+                let hash = clean(row['Hash']) || clean(row['Item Hash']) || clean(row['ItemHash']);
+                let isExotic = isRowExotic(row);
                 
-                let keptCombos = new Set();
-                let hasKeptAny = false;
-                
-                items.forEach(item => {
-                    if (item.isValid) {
-                        let comboKey = item.arch + '|' + item.tert;
-                        if (!keptCombos.has(comboKey)) {
-                            item.original['Tag'] = 'keep';
-                            keptCombos.add(comboKey);
-                            hasKeptAny = true;
-                            keptCount++;
-                        } else {
-                            item.original['Tag'] = 'junk';
-                        }
-                    } else {
-                        item.original['Tag'] = 'junk';
+                let set = isExotic ? null : getArmorSet(name, hash);
+                let arch = capStats(clean(row['Archetype']) || clean(row['Archetypes']) || 'Standard');
+                let slot = getSlotGroup(row);
+                let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']));
+                let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']));
+
+                // 1. Evaluate Rule Target Base Match
+                let matchTarget = false;
+                if (rule.type === 'Piece' && name === rule.target && !isExotic) matchTarget = true;
+                if (rule.type === 'Exotic' && name === rule.target && isExotic) matchTarget = true;
+                if (rule.type === 'Set' && set === rule.target && !isExotic) matchTarget = true;
+                if (rule.type === 'AllSets' && !isExotic) matchTarget = true;
+                if (rule.type === 'Archetype' && arch === rule.target) matchTarget = true;
+
+                if (!matchTarget) return;
+
+                counts.slots[slot] = (counts.slots[slot] || 0) + 1;
+                counts.totalSlots++;
+
+                // 2. Cascade Filter: Slots
+                let matchSlot = (rule.type !== 'Set' && rule.type !== 'AllSets') || rule.slots.kept.includes(slot);
+                if (!matchSlot) return;
+
+                counts.archetypes[arch] = (counts.archetypes[arch] || 0) + 1;
+                counts.totalArch++;
+
+                // 3. Cascade Filter: Archetypes
+                let matchArch = rule.archetypes.keepAll || rule.archetypes.kept.includes(arch);
+                if (!matchArch) return;
+
+                if (tert && tert !== 'None') counts.tertiary[tert] = (counts.tertiary[tert] || 0) + 1;
+                counts.totalTert++;
+
+                // 4. Cascade Filter: Tertiary
+                let matchTert = rule.tertiary.keepAll || rule.tertiary.kept.includes(tert);
+                if (!matchTert) return;
+
+                if (tuning && tuning !== 'None') counts.tuning[tuning] = (counts.tuning[tuning] || 0) + 1;
+                counts.totalTuning++;
+            });
+
+            return counts;
+        }
+
+        function addRule() {
+            let type = modalRuleType.value;
+            let target = modalRuleTarget.value;
+            
+            if (rules.some(r => r.type === type && r.target === target)) {
+                showToast("Rule already exists for this target.", "error");
+                return;
+            }
+
+            let options = getOptionsForTarget(type, target);
+            
+            let rule = {
+                id: 'rule_' + Date.now(),
+                type: type,
+                target: target,
+                slots: { kept: [...options.slots], keepOnePerSet: true },
+                archetypes: { keepAll: true, kept: [], available: options.archetypes },
+                tertiary: { keepAll: true, kept: [], available: options.tertiary },
+                tuning: { keepAll: true, kept: [], available: options.tuning }
+            };
+
+            rules.unshift(rule);
+            savePreferences();
+            renderRulesList();
+            closeModal();
+            showToast("Rule Added", "success");
+        }
+
+        function renderRulesList() {
+            const listEl = document.getElementById('rules-list');
+            const emptyEl = document.getElementById('empty-rules');
+            
+            if (rules.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                updateLiveCounts();
+                return;
+            }
+            
+            emptyEl.classList.add('hidden');
+            let html = '';
+
+            rules.forEach(rule => {
+                let badgeColor = rule.type === 'Exotic' ? 'bg-yellow-900/50 text-yellow-400 border-yellow-500/30' : 
+                                 rule.type === 'Piece' ? 'bg-purple-900/50 text-purple-400 border-purple-500/30' : 
+                                 rule.type === 'Set' ? 'bg-blue-900/50 text-blue-400 border-blue-500/30' : 
+                                 rule.type === 'AllSets' ? 'bg-orange-900/50 text-orange-400 border-orange-500/30' :
+                                 'bg-emerald-900/50 text-emerald-400 border-emerald-500/30';
+
+                let targetSetName = null;
+                if (rule.type === 'Set') {
+                    targetSetName = rule.target;
+                } else if (rule.type === 'Piece' && globalData) {
+                    let sampleRow = globalData.find(r => {
+                        let clean = v => (v||'').toString().trim();
+                        return clean(r['Name']) === rule.target && !isRowExotic(r);
+                    });
+                    if (sampleRow) {
+                        let clean = v => (v||'').toString().trim();
+                        let hash = clean(sampleRow['Hash']) || clean(sampleRow['Item Hash']) || clean(sampleRow['ItemHash']);
+                        targetSetName = getArmorSet(rule.target, hash);
                     }
-                });
+                }
+
+                let setBonusHtml = '';
+                if (targetSetName && isManifestLoaded && manifestSetByName[targetSetName]) {
+                    const setDef = manifestSetByName[targetSetName];
+                    if (setDef.setPerks && setDef.setPerks.length > 0) {
+                        setBonusHtml = `<div class="mb-4 space-y-2">`;
+                        setDef.setPerks.forEach(perkObj => {
+                            const perkDef = manifest.perks[perkObj.sandboxPerkHash];
+                            if (perkDef) {
+                                setBonusHtml += `
+                                    <div class="flex items-start gap-3 py-2 px-3 bg-emerald-950/20 border border-emerald-900/30 rounded-lg">
+                                        <div class="flex flex-col">
+                                            <h4 class="text-[13px] font-bold text-emerald-400">${perkObj.requiredSetCount}-Piece Set: ${perkDef.displayProperties?.name}</h4>
+                                            <p class="text-[11px] text-emerald-100/70 font-medium leading-relaxed mt-0.5 whitespace-pre-wrap">${perkDef.displayProperties?.description}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        });
+                        setBonusHtml += `</div>`;
+                    }
+                }
+
+                let cascadeCounts = getCascadingCounts(rule);
+
+                html += `
+                    <div class="glass-panel p-5 rounded-2xl border border-gray-700/80 shadow-lg relative rule-card" data-id="${rule.id}">
+                        <div class="flex justify-between items-center mb-4 border-b border-gray-700/50 pb-3">
+                            <div class="flex items-center gap-3">
+                                <span class="px-3 py-1 rounded-md text-xs font-bold border uppercase tracking-wider ${badgeColor}">${rule.type}</span>
+                                <h3 class="text-xl font-bold text-gray-100">${rule.target}</h3>
+                            </div>
+                            <button class="btn-delete-rule text-gray-500 hover:text-red-400 transition-colors p-1" data-rule-id="${rule.id}" title="Delete Rule">
+                                <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                        
+                        ${setBonusHtml}
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                `;
+
+                if (rule.type === 'Set' || rule.type === 'AllSets') html += buildSlotColumn(rule.id, rule.slots, cascadeCounts.slots, rule.type);
+                if (rule.type === 'Piece' || rule.type === 'Exotic' || rule.type === 'Set' || rule.type === 'AllSets' || rule.type === 'Archetype') html += buildDynamicColumn(rule, 'archetypes', 'Archetypes', cascadeCounts.archetypes, cascadeCounts.totalArch);
+                html += buildDynamicColumn(rule, 'tertiary', 'Tertiary', cascadeCounts.tertiary, cascadeCounts.totalTert);
+                html += buildDynamicColumn(rule, 'tuning', 'Tuning', cascadeCounts.tuning, cascadeCounts.totalTuning);
+
+                html += `</div></div>`;
+            });
+
+            listEl.innerHTML = html;
+            updateLiveCounts();
+        }
+
+        function buildSlotColumn(ruleId, slotsData, countsObj, ruleType) {
+            let html = `
+                <div class="bg-gray-800/40 rounded-xl p-4 border border-gray-700/50 flex flex-col h-full">
+                    <h4 class="text-sm font-bold text-gray-300 mb-1 uppercase tracking-widest">Slots</h4>
+                    <p class="text-[10px] text-gray-500 mb-3 font-medium border-b border-gray-700/50 pb-2">Check slots to keep</p>
+                    <ul class="static-list space-y-2 flex-grow pr-1">
+            `;
+            
+            const allSlots = ['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items'];
+            let hasAny = false;
+            
+            allSlots.forEach(slot => {
+                let count = (countsObj && countsObj[slot]) ? countsObj[slot] : 0;
+                if (count > 0 || slotsData.kept.includes(slot)) {
+                    hasAny = true;
+                    let checked = slotsData.kept.includes(slot) ? 'checked' : '';
+                    html += `
+                        <li class="flex items-center gap-3 bg-gray-900 border border-gray-700 p-2 rounded-lg hover:border-gray-500 transition-colors">
+                            <input type="checkbox" class="slot-cb form-checkbox h-4 w-4 text-blue-500 rounded border-gray-600 bg-black cursor-pointer shrink-0" data-rule-id="${ruleId}" data-val="${slot}" ${checked}>
+                            <div class="flex-grow flex justify-between items-center overflow-hidden">
+                                <span class="text-xs text-gray-300 truncate font-semibold select-none mr-2">${slot}</span>
+                                <span class="text-[10px] bg-gray-800 text-gray-400 px-1.5 py-0.5 rounded border border-gray-700/50 font-mono shrink-0 font-bold">${count}</span>
+                            </div>
+                        </li>
+                    `;
+                }
+            });
+            
+            if (!hasAny) {
+                 html += `<li class="text-xs text-gray-600 italic py-2 text-center">No pieces mapped</li>`;
+            }
+            
+            html += `</ul>`;
+
+            if (ruleType === 'Set' || ruleType === 'AllSets') {
+                let keepOneChecked = slotsData.keepOnePerSet !== false ? 'checked' : '';
+                html += `
+                    <label class="flex items-center gap-2 mt-2 pt-3 border-t border-gray-700/50 cursor-pointer group">
+                        <input type="checkbox" class="keep-one-per-set-cb form-checkbox h-3.5 w-3.5 text-blue-500 rounded border-gray-600 bg-black shrink-0 transition-colors" data-rule-id="${ruleId}" ${keepOneChecked}>
+                        <span class="text-[10px] font-bold text-gray-400 group-hover:text-gray-200 transition-colors uppercase tracking-wider">Force 1 Per Set</span>
+                    </label>
+                `;
+            }
+
+            html += `</div>`;
+            return html;
+        }
+
+        function buildDynamicColumn(rule, key, listName, countsObj, totalContextCount) {
+            let dataObj = rule[key];
+            
+            // Available options to select (excluding ones already kept)
+            let selectOptions = (dataObj.available || []).filter(opt => !dataObj.kept.includes(opt));
+
+            return `
+                <div class="bg-gray-800/40 rounded-xl p-4 border border-gray-700/50 flex flex-col h-full transition-colors ${!dataObj.keepAll ? 'border-blue-500/30 bg-blue-900/10' : ''}">
+                    <h4 class="text-sm font-bold text-gray-300 mb-3 uppercase tracking-widest">${listName}</h4>
+                    
+                    <label class="flex items-center gap-3 p-2 bg-gray-900/50 rounded-lg border border-gray-700 cursor-pointer mb-3 hover:bg-gray-800 transition-colors">
+                        <input type="checkbox" class="keep-all-cb form-checkbox h-4 w-4 text-blue-500 rounded border-gray-600 bg-black shrink-0" data-rule-id="${rule.id}" data-key="${key}" ${dataObj.keepAll ? 'checked' : ''}>
+                        <span class="text-sm font-bold text-gray-200 truncate">Keep All</span>
+                        <span class="ml-auto text-[10px] font-mono font-bold bg-blue-900/40 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded shrink-0">${totalContextCount}</span>
+                    </label>
+
+                    ${!dataObj.keepAll ? `
+                        <div class="flex flex-col flex-grow relative gap-3">
+                            
+                            <!-- Hidden Toggle for Add Menu -->
+                            <div class="relative">
+                                <input type="checkbox" id="toggle-${rule.id}-${key}" class="hidden peer menu-toggle" ${openMenus.has(`toggle-${rule.id}-${key}`) ? 'checked' : ''}>
+                                <label for="toggle-${rule.id}-${key}" class="inline-flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-600 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-300 transition-colors cursor-pointer w-max shadow-sm select-none toggle-label">
+                                    <svg class="w-4 h-4 transition-transform duration-200 plus-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg> 
+                                    Add ${listName}
+                                </label>
+                                
+                                <div class="hidden peer-checked:flex flex-wrap gap-1.5 pt-3 mt-3 border-t border-gray-700/50">
+                                    ${selectOptions.map(opt => {
+                                        let c = countsObj[opt] || 0;
+                                        let countClass = c === 0 ? 'bg-red-900/50 text-red-400 border-red-500/30' : 'bg-gray-900 text-gray-400 border-gray-700';
+                                        let tooltip = key === 'archetypes' ? `<div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-gray-950 text-xs text-blue-300 p-2 rounded shadow-xl border border-gray-700 z-50 pointer-events-none">${getArchetypeTooltip(opt)}</div>` : '';
+                                        
+                                        return `
+                                        <div class="relative group/tooltip">
+                                            <button class="btn-add-item-badge flex items-center gap-1.5 bg-gray-800 hover:bg-gray-700 border border-gray-600 px-2.5 py-1.5 rounded-md text-xs font-semibold text-gray-300 transition-colors shadow-sm" data-rule-id="${rule.id}" data-key="${key}" data-val="${opt.replace(/"/g, '&quot;')}">
+                                                <svg class="w-3.5 h-3.5 text-green-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                                                <span class="truncate max-w-[120px] pointer-events-none">${opt}</span>
+                                                <span class="text-[9px] ${countClass} border px-1.5 py-0.5 rounded ml-1 font-mono pointer-events-none">${c}</span>
+                                            </button>
+                                            ${tooltip}
+                                        </div>
+                                        `;
+                                    }).join('')}
+                                    ${selectOptions.length === 0 ? `<span class="text-xs text-gray-500 italic px-2">No remaining variations to add.</span>` : ''}
+                                </div>
+                            </div>
+                            
+                            <!-- Kept Options -->
+                            <ul class="space-y-2 static-list flex-grow pr-1 mt-2">
+                                ${dataObj.kept.length === 0 ? `<li class="text-xs text-gray-500 italic py-3 text-center border border-dashed border-gray-700/50 rounded-lg bg-gray-900/30">None selected.<br>Add from menu above to keep.</li>` : ''}
+                                ${dataObj.kept.map(item => {
+                                    let c = countsObj[item] || 0;
+                                    let cClass = c === 0 ? 'bg-red-900/30 border-red-500/30 text-red-400' : 'bg-blue-900/50 border-blue-500/30 text-blue-300';
+                                    return `
+                                    <li class="flex items-center justify-between bg-gray-900 border border-blue-500/30 p-2 rounded-lg">
+                                        <div class="flex items-center gap-2 overflow-hidden">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
+                                            <span class="text-xs text-blue-100 truncate font-semibold select-none">${item}</span>
+                                            <span class="text-[9px] ${cClass} px-1.5 py-0.5 rounded border ml-1 font-mono">${c}</span>
+                                        </div>
+                                        <button class="btn-remove-item text-gray-500 hover:text-red-400 p-1 transition-colors shrink-0" data-rule-id="${rule.id}" data-key="${key}" data-val="${item.replace(/"/g, '&quot;')}">
+                                            <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        </button>
+                                    </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    ` : `
+                        <div class="flex-grow flex items-center justify-center border border-dashed border-gray-700/50 rounded-lg p-4 bg-gray-900/20">
+                            <span class="text-xs text-gray-500 text-center font-medium leading-relaxed">Keeping all variations.<br>Toggle off to select specifically.</span>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // --- Multi-Pass Salvage Engine ---
+        function evaluateArmor() {
+            if (!globalData || globalData.length === 0) return { kept: 0, total: 0, items: [] };
+            
+            let keptCount = 0;
+            let processedItems = [];
+            let keptSignatures = new Set(); // Global Deduplication Memory
+
+            let itemsByRule = {}; 
+            let unspecifiedItems = [];
+
+            // 1. Assign items to rules
+            globalData.forEach((row, rowIndex) => {
+                let clean = v => (v||'').toString().trim();
+                let name = clean(row['Name']);
+                if (!name) return; 
+
+                let hash = clean(row['Hash']) || clean(row['Item Hash']) || clean(row['ItemHash']);
+                let isExotic = isRowExotic(row);
                 
-                if (!hasKeptAny && keepAtLeastOne && items.length > 0) {
-                    items[0].original['Tag'] = 'keep';
-                    keptCount++;
+                let tierStr = (clean(row['Tier']) || clean(row['Rarity']) || '').toLowerCase();
+                let tierNum = 0;
+                if (isExotic) tierNum = 6;
+                else if (tierStr === 'legendary') tierNum = 5;
+                else if (tierStr === 'rare') tierNum = 4;
+                else if (tierStr === 'uncommon') tierNum = 3;
+                else if (tierStr === 'common') tierNum = 2;
+
+                let baseTotal = Number(row['Total (Base)']) || Number(row['Total']) || 0;
+
+                let set = isExotic ? null : getArmorSet(name, hash);
+                let arch = capStats(clean(row['Archetype']) || clean(row['Archetypes']) || 'Standard');
+                let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']) || 'None');
+                let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']) || 'None');
+                let slot = getSlotGroup(row);
+                let inLoadout = clean(row['Loadouts']) !== '';
+
+                let itemObj = { original: row, name, arch, tert, tuning, slot, tierNum, baseTotal, inLoadout, rowIndex, finalTag: 'junk' };
+
+                if (isExotic && !processExotics) {
+                    itemObj.finalTag = row['Tag'] || ''; // Preserve original
+                    itemObj.isIgnored = true;
+                    processedItems.push(itemObj);
+                    return; 
+                }
+
+                let matchedRule = rules.find(r => r.type === 'Exotic' && r.target === name)
+                               || rules.find(r => r.type === 'Piece' && r.target === name) 
+                               || rules.find(r => r.type === 'Set' && r.target === set)
+                               || rules.find(r => r.type === 'AllSets')
+                               || rules.find(r => r.type === 'Archetype' && r.target === arch);
+
+                if (matchedRule) {
+                    if (!itemsByRule[matchedRule.id]) itemsByRule[matchedRule.id] = [];
+                    itemsByRule[matchedRule.id].push(itemObj);
+                } else {
+                    unspecifiedItems.push(itemObj);
+                }
+                
+                processedItems.push(itemObj);
+            });
+
+            // Helper to keep an item while enforcing EXACT duplicate junking globally
+            function tryKeepItem(item) {
+                if (item.finalTag === 'keep') return true; // Already kept, successfully fulfills the requirement
+                let sig = `${item.name}|${item.arch}|${item.tert}|${item.tuning}`;
+                if (!keptSignatures.has(sig)) {
+                    item.finalTag = 'keep';
+                    keptSignatures.add(sig);
+                    return true;
+                }
+                return false; 
+            }
+
+            // 2. Force Keep DIM Loadouts (Pass 0)
+            if (keepLoadouts) {
+                processedItems.forEach(item => {
+                    if (item.inLoadout && !item.isIgnored) tryKeepItem(item);
+                });
+            }
+
+            // 3. Process Unspecified Armor
+            if (keepUnspecified) {
+                unspecifiedItems.sort((a, b) => {
+                    if (keepLoadouts && a.inLoadout !== b.inLoadout) return a.inLoadout ? -1 : 1;
+                    if (b.tierNum !== a.tierNum) return b.tierNum - a.tierNum;
+                    return b.baseTotal - a.baseTotal;
+                });
+                unspecifiedItems.forEach(item => tryKeepItem(item));
+            }
+
+            // 4. Process Rules with Multi-Pass Salvage Engine
+            for (let ruleId in itemsByRule) {
+                let rule = rules.find(r => r.id === ruleId);
+                let ruleItems = itemsByRule[ruleId];
+                
+                let itemsByName = {};
+                ruleItems.forEach(item => {
+                    if (!itemsByName[item.name]) itemsByName[item.name] = [];
+                    itemsByName[item.name].push(item);
+                });
+
+                for (let name in itemsByName) {
+                    let itemsForName = itemsByName[name];
+                    
+                    // Sort best to worst for this slot piece (Preferences Loadouts -> Tier -> Base Total)
+                    itemsForName.sort((a, b) => {
+                        if (keepLoadouts && a.inLoadout !== b.inLoadout) return a.inLoadout ? -1 : 1;
+                        if (b.tierNum !== a.tierNum) return b.tierNum - a.tierNum;
+                        return b.baseTotal - a.baseTotal;
+                    });
+
+                    let slot = itemsForName[0].slot;
+                    
+                    // Pass 1: Slot Filter (Strict, no fallback)
+                    if ((rule.type === 'Set' || rule.type === 'AllSets') && !rule.slots.kept.includes(slot)) {
+                        continue; 
+                    }
+
+                    let itemsByArch = {};
+                    itemsForName.forEach(item => {
+                        if (!itemsByArch[item.arch]) itemsByArch[item.arch] = [];
+                        itemsByArch[item.arch].push(item);
+                    });
+
+                    let anyArchetypeKeptForThisName = false;
+
+                    for (let arch in itemsByArch) {
+                        let archItems = itemsByArch[arch];
+                        
+                        // Pass 2: Archetype Filter
+                        let archPasses = rule.archetypes.keepAll || rule.archetypes.kept.includes(arch);
+                        if (!archPasses) continue;
+
+                        let itemsPassingTertAndTuning = [];
+                        let itemsPassingTertOnly = [];
+
+                        archItems.forEach(item => {
+                            let tertPasses = rule.tertiary.keepAll || rule.tertiary.kept.includes(item.tert);
+                            let tuningPasses = rule.tuning.keepAll || rule.tuning.kept.includes(item.tuning);
+
+                            if (tertPasses && tuningPasses) itemsPassingTertAndTuning.push(item);
+                            if (tertPasses) itemsPassingTertOnly.push(item);
+                        });
+
+                        if (itemsPassingTertAndTuning.length > 0) {
+                            // Perfect Match: Keep all that pass (tryKeepItem handles exact duplicates naturally)
+                            itemsPassingTertAndTuning.forEach(item => {
+                                if (tryKeepItem(item)) anyArchetypeKeptForThisName = true;
+                            });
+                        } else if (itemsPassingTertOnly.length > 0) {
+                            // Salvage Level 1: Tuning failed, but Tertiary passed. Keep best one.
+                            if (tryKeepItem(itemsPassingTertOnly[0])) anyArchetypeKeptForThisName = true;
+                        } else {
+                            // Salvage Level 2: Tertiary failed. Keep best overall for this explicitly kept Archetype.
+                            if (tryKeepItem(archItems[0])) anyArchetypeKeptForThisName = true;
+                        }
+                    }
+
+                    // Salvage Level 3: Slot was explicitly checked, but NO archetypes matched. Keep the best piece for this slot.
+                    if (!anyArchetypeKeptForThisName && itemsForName.length > 0) {
+                        let shouldSalvage = true;
+                        if (rule.type === 'Set' || rule.type === 'AllSets') {
+                            shouldSalvage = rule.slots.keepOnePerSet !== false;
+                        }
+                        if (shouldSalvage) {
+                            tryKeepItem(itemsForName[0]);
+                        }
+                    }
                 }
             }
 
-            // Create Downloadable Blob
+            let evaluatableItems = processedItems.filter(i => !i.isIgnored);
+            evaluatableItems.forEach(item => {
+                if (item.finalTag === 'keep') keptCount++;
+            });
+
+            return { kept: keptCount, total: evaluatableItems.length, items: processedItems };
+        }
+
+        function updateLiveCounts() {
+            if (!globalData) return;
+            const evalResult = evaluateArmor();
+            document.getElementById('live-keep').innerText = evalResult.kept;
+            document.getElementById('live-junk').innerText = evalResult.total - evalResult.kept;
+        }
+
+        function processArmor() {
+            const evalResult = evaluateArmor();
+            
+            if (evalResult.total === 0) {
+                showToast("No data to process.", "error");
+                return;
+            }
+
+            evalResult.items.forEach(item => {
+                if (!item.isIgnored) {
+                    item.original['Tag'] = item.finalTag;
+                }
+            });
+
             const csv = Papa.unparse(globalData);
             processedCSVBlob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             
-            // Update UI
-            document.getElementById('stat-total').innerText = processedData.length;
-            document.getElementById('stat-kept').innerText = keptCount;
-            document.getElementById('stat-junk').innerText = processedData.length - keptCount;
+            document.getElementById('stat-total').innerText = evalResult.total;
+            document.getElementById('stat-kept').innerText = evalResult.kept;
+            document.getElementById('stat-junk').innerText = evalResult.total - evalResult.kept;
             
             elConfig.classList.add('hidden');
             elResults.classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             
-            // Setup Download Button
             document.getElementById('download-btn').onclick = () => {
                 const url = URL.createObjectURL(processedCSVBlob);
                 const link = document.createElement("a");
                 link.setAttribute("href", url);
-                link.setAttribute("download", "destiny-armor-processed.csv");
-                link.style.visibility = 'hidden';
+                link.setAttribute("download", "destiny-armor-rules-processed.csv");
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
+                showToast("Download Started!", "success");
             };
         }
 
