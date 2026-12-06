@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Destiny 2 Tool Suite for DIM",
+  "version": "3.2.0",
+  "description": "Adds real-time Armor Keep/Junk Feed, Rules, Set Lists, Chase Planner, and Weapon Wishlist Selector directly into DIM.",
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Destiny 2 Tool Suite"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.destinyitemmanager.com/*",
+        "https://beta.destinyitemmanager.com/*",
+        "https://charlesxcaliber.github.io/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["storage-bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://app.destinyitemmanager.com/*",
+        "https://beta.destinyitemmanager.com/*"
+      ],
+      "js": ["dim-main.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    }
+  ]
+}

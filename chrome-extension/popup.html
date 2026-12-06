@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Destiny 2 Tool Suite</title>
+    <style>
+        body {
+            width: 360px;
+            margin: 0;
+            padding: 14px;
+            background: #111827;
+            color: #f3f4f6;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        h1 {
+            margin: 0 0 4px 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #93c5fd;
+        }
+        .sub {
+            font-size: 11px;
+            color: #9ca3af;
+            margin-bottom: 12px;
+        }
+        .card {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .label {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #93c5fd;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .grid-7 {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .sel-btn {
+            background: #111827;
+            border: 1px solid #374151;
+            color: #d1d5db;
+            border-radius: 6px;
+            padding: 7px 0;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .sel-btn:hover { background: #374151; }
+        .sel-btn.active {
+            background: rgba(59, 130, 246, 0.25);
+            border-color: #60a5fa;
+            color: #fff;
+        }
+        .url-box {
+            width: 100%;
+            box-sizing: border-box;
+            background: #111827;
+            border: 1px solid #374151;
+            border-radius: 6px;
+            padding: 6px 8px;
+            color: #9ca3af;
+            font-family: monospace;
+            font-size: 10px;
+            margin-bottom: 8px;
+        }
+        .btn-row {
+            display: flex;
+            gap: 6px;
+        }
+        .btn {
+            flex: 1;
+            border: none;
+            border-radius: 6px;
+            padding: 8px;
+            font-weight: 700;
+            font-size: 11px;
+            cursor: pointer;
+            color: #fff;
+        }
+        .btn-primary { background: #4f46e5; }
+        .btn-primary:hover { background: #6366f1; }
+        .btn-secondary { background: #374151; }
+        .btn-secondary:hover { background: #4b5563; }
+        .status {
+            font-size: 11px;
+            color: #34d399;
+            margin-top: 6px;
+            min-height: 15px;
+        }
+        .links {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        a.link-btn {
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            background: #111827;
+            border: 1px solid #374151;
+            color: #d1d5db;
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        a.link-btn:hover { border-color: #60a5fa; color: #fff; }
+    </style>
+</head>
+<body>
+    <h1>Destiny 2 Tool Suite</h1>
+    <div class="sub">DIM Armor Auto-Tagger &amp; Weapon Wishlist Selector</div>
+
+    <!-- Weapon Wishlist Selector -->
+    <div class="card">
+        <div class="label">
+            <span>Weapon Wishlist (Aegis)</span>
+            <span id="wl-summary" style="color:#9ca3af;font-weight:600;text-transform:none;">F+ · 0 PPC</span>
+        </div>
+
+        <div class="label" style="color:#9ca3af;">Minimum Tier</div>
+        <div class="grid-7" id="rank-grid">
+            <button class="sel-btn rank-btn" data-val="S">S</button>
+            <button class="sel-btn rank-btn" data-val="A">A</button>
+            <button class="sel-btn rank-btn" data-val="B">B</button>
+            <button class="sel-btn rank-btn" data-val="C">C</button>
+            <button class="sel-btn rank-btn" data-val="D">D</button>
+            <button class="sel-btn rank-btn" data-val="E">E</button>
+            <button class="sel-btn rank-btn active" data-val="F">F</button>
+        </div>
+
+        <div class="label" style="color:#9ca3af;">Perks Per Column</div>
+        <div class="grid-4" id="ppc-grid">
+            <button class="sel-btn ppc-btn active" data-val="0">0</button>
+            <button class="sel-btn ppc-btn" data-val="1">1</button>
+            <button class="sel-btn ppc-btn" data-val="2">2</button>
+            <button class="sel-btn ppc-btn" data-val="3">3</button>
+        </div>
+
+        <input type="text" id="wl-url" class="url-box" readonly>
+        <div class="btn-row">
+            <button id="btn-copy-wl" class="btn btn-secondary">Copy Link</button>
+            <button id="btn-apply-wl" class="btn btn-primary">Apply in DIM</button>
+        </div>
+        <div id="wl-status" class="status"></div>
+    </div>
+
+    <!-- Armor Rules Status -->
+    <div class="card">
+        <div class="label">
+            <span>Armor Rules Sync</span>
+            <span id="rules-count" style="color:#34d399;">0 rules</span>
+        </div>
+        <div style="font-size:11px;color:#9ca3af;line-height:1.4;margin-bottom:8px;">
+            Open DIM or DIM Beta and click the <b>Keep / Junk Feed</b> tab on the right edge to manage armor, rules, sets, and your Chase plan.
+        </div>
+        <div class="links">
+            <a class="link-btn" href="https://charlesxcaliber.github.io/armor_manager.html" target="_blank">Armor Manager</a>
+            <a class="link-btn" href="https://beta.destinyitemmanager.com/" target="_blank">DIM Beta</a>
+            <a class="link-btn" href="https://app.destinyitemmanager.com/" target="_blank">DIM</a>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
