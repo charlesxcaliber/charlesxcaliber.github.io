@@ -151,8 +151,11 @@
                     </div>
                 </div>
 
-                <div class="w-full xl:w-auto">
-                    <button id="btn-process" class="bg-green-600 hover:bg-green-500 text-white px-8 py-2.5 rounded-lg font-bold transition shadow-lg border border-green-500/50 w-full whitespace-nowrap flex items-center justify-center gap-2">
+                <div class="w-full xl:w-auto flex items-center gap-2">
+                    <button id="btn-export-rules" title="Export Rules JSON" class="bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2.5 rounded-lg text-xs font-bold transition border border-gray-600 whitespace-nowrap">Export Rules</button>
+                    <button id="btn-import-rules" title="Import Rules JSON" class="bg-gray-700 hover:bg-gray-600 text-gray-200 px-3 py-2.5 rounded-lg text-xs font-bold transition border border-gray-600 whitespace-nowrap">Import Rules</button>
+                    <input type="file" id="import-rules-input" accept=".json" class="hidden">
+                    <button id="btn-process" class="bg-green-600 hover:bg-green-500 text-white px-8 py-2.5 rounded-lg font-bold transition shadow-lg border border-green-500/50 flex-1 xl:flex-initial whitespace-nowrap flex items-center justify-center gap-2">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                         Process Armor
                     </button>
@@ -630,6 +633,7 @@
                 keepLoadouts: keepLoadouts,
                 processExotics: processExotics
             }));
+            window.dispatchEvent(new CustomEvent('d2am-rules-updated'));
             updateLiveCounts();
         }
 
@@ -684,6 +688,52 @@
             });
 
             document.getElementById('btn-process').onclick = processArmor;
+            document.getElementById('btn-export-rules').onclick = () => {
+                const payload = localStorage.getItem('d2_armor_manager_rules_v2') || JSON.stringify({ rules, keepUnspecified, keepLoadouts, processExotics });
+                const blob = new Blob([payload], { type: 'application/json;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'd2-armor-manager-rules.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast("Rules Exported", "success");
+            };
+            const importRulesInput = document.getElementById('import-rules-input');
+            document.getElementById('btn-import-rules').onclick = () => importRulesInput.click();
+            importRulesInput.addEventListener('change', e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!parsed || !Array.isArray(parsed.rules)) throw new Error("Invalid rules JSON");
+                        localStorage.setItem('d2_armor_manager_rules_v2', JSON.stringify(parsed));
+                        loadPreferences();
+                        const toggleLoadouts = document.getElementById('toggle-keep-loadouts');
+                        const toggleExotics = document.getElementById('toggle-process-exotics');
+                        if (toggleLoadouts) toggleLoadouts.checked = keepLoadouts;
+                        if (toggleExotics) toggleExotics.checked = processExotics;
+                        rules.forEach(rule => {
+                            let targetArg = rule.type === 'SetList' ? (rule.sets || []) : rule.target;
+                            let opts = getOptionsForTarget(rule.type, targetArg);
+                            if (rule.archetypes) rule.archetypes.available = opts.archetypes;
+                            if (rule.tertiary) rule.tertiary.available = opts.tertiary;
+                            if (rule.tuning) rule.tuning.available = opts.tuning;
+                        });
+                        renderRulesList();
+                        savePreferences();
+                        showToast(`Imported ${rules.length} rule(s)`, "success");
+                    } catch (err) {
+                        showToast("Invalid rules file: " + err.message, "error");
+                    }
+                    importRulesInput.value = '';
+                };
+                reader.readAsText(file);
+            });
             document.getElementById('btn-back').onclick = () => {
                 elResults.classList.add('hidden');
                 elConfig.classList.remove('hidden');
