@@ -117,10 +117,16 @@
             <div class="flex flex-col xl:flex-row justify-between items-center bg-gray-800/80 backdrop-blur-md p-5 rounded-xl shadow-lg border border-gray-700 gap-4 sticky top-[72px] z-40">
                 
                 <div class="flex flex-col md:flex-row items-center gap-4 w-full xl:w-auto">
-                    <button id="btn-add-rule" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-bold transition shadow-lg border border-blue-500/50 w-full md:w-auto flex items-center justify-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                        Add Rule
-                    </button>
+                    <div class="flex items-center gap-2 w-full md:w-auto">
+                        <button id="btn-add-rule" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-bold transition shadow-lg border border-blue-500/50 flex-1 md:flex-initial flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            Add Rule
+                        </button>
+                        <button id="btn-browse-sets" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-lg font-bold transition shadow-lg border border-indigo-500/50 flex-1 md:flex-initial flex items-center justify-center gap-2 whitespace-nowrap">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Armor Sets
+                        </button>
+                    </div>
                     
                     <div class="w-full h-px md:w-px md:h-8 bg-gray-700 block"></div>
                     
@@ -179,7 +185,7 @@
                 <div id="empty-rules" class="text-center py-16 glass-panel rounded-xl border border-dashed border-gray-600">
                     <svg class="mx-auto h-12 w-12 text-gray-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
                     <h3 class="text-lg font-bold text-gray-300">No Rules Configured</h3>
-                    <p class="text-gray-500 mt-2 max-w-md mx-auto">Click "Add Rule" to specify how you want to filter your armor. Specific pieces overrule sets, which overrule global archetypes.</p>
+                    <p class="text-gray-500 mt-2 max-w-md mx-auto">Click "Add Rule" for individual pieces/exotics, or open "Armor Sets" to inspect 2-piece &amp; 4-piece set bonuses and build a kept set list across all classes.</p>
                 </div>
                 
                 <!-- Rules rendered here -->
@@ -219,6 +225,59 @@
                 <div class="p-5 border-t border-gray-700 bg-gray-900/50 flex justify-end gap-3">
                     <button id="btn-cancel-modal" class="px-5 py-2 rounded-lg font-bold text-gray-300 hover:bg-gray-700 transition-colors">Cancel</button>
                     <button id="btn-confirm-rule" class="px-5 py-2 rounded-lg font-bold bg-blue-600 hover:bg-blue-500 text-white transition-colors shadow-lg shadow-blue-900/20">Add Rule</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Armor Sets Explorer & List Builder Modal -->
+        <div id="modal-armor-sets" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 backdrop-blur-sm px-4 py-6">
+            <div class="bg-gray-800 border border-gray-700 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden transform scale-95 opacity-0 transition-all duration-200" id="sets-modal-content">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-gray-700 bg-gray-900/70">
+                    <div>
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" stroke-width="2"/><rect x="14" y="3" width="7" height="7" stroke-width="2"/><rect x="14" y="14" width="7" height="7" stroke-width="2"/><rect x="3" y="14" width="7" height="7" stroke-width="2"/></svg>
+                            <span id="sets-modal-title">Armor Sets Explorer</span>
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Inspect 2-piece &amp; 4-piece set bonuses from the Bungie Manifest, select sets across all classes, and add them as a shared Set List or individual rules.</p>
+                    </div>
+                    <button id="btn-close-sets-modal" class="text-gray-400 hover:text-white transition-colors self-end sm:self-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Search & Filter Bar -->
+                <div class="p-4 border-b border-gray-700/70 bg-gray-900/40 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                    <div class="relative flex-grow">
+                        <svg class="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke-width="2" stroke-linecap="round"/></svg>
+                        <input type="text" id="sets-search-input" placeholder="Search set name or perk effect (e.g. Speed Booster, Grenade, Techsec)..." class="w-full bg-gray-900 border border-gray-600 text-white rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center bg-gray-900 rounded-lg p-1 border border-gray-700 text-xs font-bold">
+                            <button class="sets-filter-btn px-3 py-1.5 rounded-md transition-colors bg-indigo-600 text-white" data-filter="all">All Sets</button>
+                            <button class="sets-filter-btn px-3 py-1.5 rounded-md transition-colors text-gray-400 hover:text-white" data-filter="owned">In My CSV</button>
+                            <button class="sets-filter-btn px-3 py-1.5 rounded-md transition-colors text-gray-400 hover:text-white" data-filter="selected">Selected (<span id="sets-selected-filter-count">0</span>)</button>
+                        </div>
+                        <button id="btn-sets-select-visible" class="px-3 py-2 text-xs font-bold bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg border border-gray-600 transition-colors">Select Visible</button>
+                        <button id="btn-sets-clear" class="px-3 py-2 text-xs font-bold bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white rounded-lg border border-gray-700 transition-colors">Clear</button>
+                    </div>
+                </div>
+
+                <!-- Sets Grid -->
+                <div id="sets-explorer-grid" class="p-4 overflow-y-auto flex-grow grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-950/30">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Footer Action Bar -->
+                <div class="p-4 border-t border-gray-700 bg-gray-900/80 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-grow">
+                        <span class="text-sm font-bold text-indigo-300 whitespace-nowrap"><span id="sets-selected-count">0</span> sets selected</span>
+                        <input type="text" id="sets-list-name" placeholder="Set List name (e.g. Raid &amp; PvE Sets)" class="bg-gray-900 border border-gray-600 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 flex-grow max-w-xs">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button id="btn-sets-create-individual" class="px-4 py-2 rounded-lg text-sm font-bold bg-blue-600/80 hover:bg-blue-500 text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed">Add Individual Set Rules</button>
+                        <button id="btn-sets-create-list" class="px-5 py-2 rounded-lg text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors shadow-lg shadow-indigo-900/30 disabled:opacity-40 disabled:cursor-not-allowed">Create Set List Rule</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -276,6 +335,7 @@
 
         // --- Master Lists (For Zero-Count Future Proofing) ---
         let MASTER_STATS = ['Health', 'Class', 'Weapons', 'Grenade', 'Melee', 'Super'];
+        let MASTER_CLASSES = ['Titan', 'Hunter', 'Warlock'];
         let MASTER_ARCHETYPES = [
             'Brawler', 'Bulwark', 'Colossus', 'Demolitionist', 'Grenadier', 'Gunner', 
             'Paragon', 'Powerhouse', 'Reaver', 'Siegebreaker', 'Skirmisher', 'Specialist'
@@ -453,6 +513,10 @@
             tuning: new Set(),
             slots: new Set(['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items'])
         };
+        let setInventoryStats = {};
+        let selectedSetNames = new Set();
+        let setsExplorerFilter = 'all';
+        let editingSetListRuleId = null;
 
         let rules = []; 
         let keepUnspecified = false;
@@ -547,6 +611,12 @@
                         if (rule.slots && rule.slots.keepOnePerSet === undefined) {
                             rule.slots.keepOnePerSet = true;
                         }
+                        if ((rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets') && !Array.isArray(rule.classes)) {
+                            rule.classes = [...MASTER_CLASSES];
+                        }
+                        if (rule.type === 'SetList' && !Array.isArray(rule.sets)) {
+                            rule.sets = [];
+                        }
                     });
                 }
             } catch (e) { console.error("Error parsing prefs", e); }
@@ -625,6 +695,39 @@
             document.getElementById('btn-cancel-modal').onclick = closeModal;
             document.getElementById('btn-confirm-rule').onclick = addRule;
             modalRuleType.onchange = updateModalTargets;
+
+            // Armor Sets Explorer Modal Events
+            document.getElementById('btn-browse-sets').onclick = () => openSetsModal(null);
+            document.getElementById('btn-close-sets-modal').onclick = closeSetsModal;
+            document.getElementById('sets-search-input').addEventListener('input', renderSetsExplorer);
+            document.querySelectorAll('.sets-filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    setsExplorerFilter = btn.dataset.filter;
+                    document.querySelectorAll('.sets-filter-btn').forEach(b => {
+                        if (b.dataset.filter === setsExplorerFilter) {
+                            b.className = "sets-filter-btn px-3 py-1.5 rounded-md transition-colors bg-indigo-600 text-white";
+                        } else {
+                            b.className = "sets-filter-btn px-3 py-1.5 rounded-md transition-colors text-gray-400 hover:text-white";
+                        }
+                    });
+                    renderSetsExplorer();
+                });
+            });
+            document.getElementById('btn-sets-select-visible').onclick = selectVisibleSets;
+            document.getElementById('btn-sets-clear').onclick = () => {
+                selectedSetNames.clear();
+                renderSetsExplorer();
+            };
+            document.getElementById('sets-explorer-grid').addEventListener('click', e => {
+                const card = e.target.closest('.set-explorer-card');
+                if (!card) return;
+                const setName = card.dataset.setName;
+                if (selectedSetNames.has(setName)) selectedSetNames.delete(setName);
+                else selectedSetNames.add(setName);
+                renderSetsExplorer();
+            });
+            document.getElementById('btn-sets-create-list').onclick = createOrUpdateSetListRule;
+            document.getElementById('btn-sets-create-individual').onclick = createIndividualSetRules;
             
             // UI Event Delegation for Rule Edits
             document.getElementById('rules-list').addEventListener('click', e => {
@@ -665,6 +768,29 @@
                     renderRulesList();
                     showToast("Rule Deleted", "info");
                 }
+
+                // Edit Set List Button
+                const editSetListBtn = e.target.closest('.btn-edit-set-list');
+                if (editSetListBtn) {
+                    openSetsModal(editSetListBtn.dataset.ruleId);
+                }
+
+                // Remove Set From Set List Pill
+                const removeSetBtn = e.target.closest('.btn-remove-set-from-list');
+                if (removeSetBtn) {
+                    const ruleId = removeSetBtn.dataset.ruleId;
+                    const setName = removeSetBtn.dataset.setName;
+                    const rule = rules.find(r => r.id === ruleId);
+                    if (rule && Array.isArray(rule.sets)) {
+                        rule.sets = rule.sets.filter(s => s !== setName);
+                        let opts = getOptionsForTarget('SetList', rule.sets);
+                        if (rule.archetypes) rule.archetypes.available = opts.archetypes;
+                        if (rule.tertiary) rule.tertiary.available = opts.tertiary;
+                        if (rule.tuning) rule.tuning.available = opts.tuning;
+                        savePreferences();
+                        renderRulesList();
+                    }
+                }
             });
 
             document.getElementById('rules-list').addEventListener('change', e => {
@@ -700,6 +826,22 @@
                     const ruleId = keepOneCb.dataset.ruleId;
                     const rule = rules.find(r => r.id === ruleId);
                     rule.slots.keepOnePerSet = keepOneCb.checked;
+                    savePreferences();
+                    renderRulesList();
+                }
+
+                // Class Filter Toggle
+                const classCb = e.target.closest('.class-cb');
+                if (classCb) {
+                    const ruleId = classCb.dataset.ruleId;
+                    const cls = classCb.dataset.val;
+                    const rule = rules.find(r => r.id === ruleId);
+                    if (!Array.isArray(rule.classes)) rule.classes = [...MASTER_CLASSES];
+                    if (classCb.checked) {
+                        if (!rule.classes.includes(cls)) rule.classes.push(cls);
+                    } else {
+                        rule.classes = rule.classes.filter(c => c !== cls);
+                    }
                     savePreferences();
                     renderRulesList();
                 }
@@ -745,7 +887,8 @@
                     
                     // Update available options for any pre-existing rules based on the new CSV data
                     rules.forEach(rule => {
-                        let opts = getOptionsForTarget(rule.type, rule.target);
+                        let targetArg = rule.type === 'SetList' ? (rule.sets || []) : rule.target;
+                        let opts = getOptionsForTarget(rule.type, targetArg);
                         if(rule.archetypes) rule.archetypes.available = opts.archetypes;
                         if(rule.tertiary) rule.tertiary.available = opts.tertiary;
                         if(rule.tuning) rule.tuning.available = opts.tuning;
@@ -798,6 +941,21 @@
             return words.join(' ').trim();
         }
 
+        function getItemClass(row) {
+            let eq = (row['Equippable'] || row['Class'] || '').toString().trim().toLowerCase();
+            if (eq === 'titan') return 'Titan';
+            if (eq === 'hunter') return 'Hunter';
+            if (eq === 'warlock') return 'Warlock';
+            return 'Unknown';
+        }
+
+        function ruleMatchesClass(rule, itemClass) {
+            if (rule.type !== 'Set' && rule.type !== 'SetList' && rule.type !== 'AllSets') return true;
+            if (!Array.isArray(rule.classes)) return true;
+            if (itemClass === 'Unknown') return true;
+            return rule.classes.includes(itemClass);
+        }
+
         function extractAvailableData() {
             availableData.pieces.clear();
             availableData.exotics.clear();
@@ -805,6 +963,7 @@
             availableData.archetypes.clear();
             availableData.tertiary.clear();
             availableData.tuning.clear();
+            setInventoryStats = {};
 
             globalData.forEach(row => {
                 let clean = v => (v||'').toString().trim();
@@ -823,13 +982,236 @@
                     availableData.exotics.add(name);
                 } else {
                     availableData.pieces.add(name);
-                    availableData.sets.add(getArmorSet(name, hash));
+                    let setName = getArmorSet(name, hash);
+                    availableData.sets.add(setName);
+                    if (!setInventoryStats[setName]) {
+                        setInventoryStats[setName] = { total: 0, Titan: 0, Hunter: 0, Warlock: 0 };
+                    }
+                    setInventoryStats[setName].total++;
+                    let cls = getItemClass(row);
+                    if (setInventoryStats[setName][cls] !== undefined) {
+                        setInventoryStats[setName][cls]++;
+                    }
                 }
                 
                 if (arch && arch !== 'None') availableData.archetypes.add(arch);
                 if (tert && tert !== 'None') availableData.tertiary.add(tert);
                 if (tuning && tuning !== 'None') availableData.tuning.add(tuning);
             });
+        }
+
+        function getSetPerksList(setName) {
+            if (!isManifestLoaded || !manifestSetByName[setName]) return [];
+            const setDef = manifestSetByName[setName];
+            if (!setDef.setPerks || setDef.setPerks.length === 0) return [];
+            return setDef.setPerks.map(perkObj => {
+                const perkDef = manifest.perks[perkObj.sandboxPerkHash];
+                if (!perkDef) return null;
+                return {
+                    count: perkObj.requiredSetCount,
+                    name: perkDef.displayProperties?.name || 'Set Bonus',
+                    description: perkDef.displayProperties?.description || ''
+                };
+            }).filter(Boolean);
+        }
+
+        function getAllKnownSets() {
+            const setNames = new Set();
+            if (isManifestLoaded) {
+                Object.keys(manifestSetByName).forEach(n => setNames.add(n));
+            }
+            availableData.sets.forEach(n => setNames.add(n));
+
+            return Array.from(setNames).map(name => {
+                const perks = getSetPerksList(name);
+                const owned = setInventoryStats[name] || { total: 0, Titan: 0, Hunter: 0, Warlock: 0 };
+                return { name, perks, owned };
+            }).sort((a, b) => {
+                // Sort sets with manifest perks & owned items first, then alphabetically
+                if ((b.owned.total > 0) !== (a.owned.total > 0)) return b.owned.total > 0 ? 1 : -1;
+                if ((b.perks.length > 0) !== (a.perks.length > 0)) return b.perks.length > 0 ? 1 : -1;
+                return a.name.localeCompare(b.name);
+            });
+        }
+
+        function openSetsModal(ruleIdToEdit = null) {
+            editingSetListRuleId = ruleIdToEdit;
+            selectedSetNames.clear();
+
+            const titleEl = document.getElementById('sets-modal-title');
+            const nameInput = document.getElementById('sets-list-name');
+            const createListBtn = document.getElementById('btn-sets-create-list');
+            const createIndivBtn = document.getElementById('btn-sets-create-individual');
+
+            if (editingSetListRuleId) {
+                const rule = rules.find(r => r.id === editingSetListRuleId);
+                if (rule) {
+                    (rule.sets || []).forEach(s => selectedSetNames.add(s));
+                    nameInput.value = rule.target || '';
+                    titleEl.innerText = `Edit Set List: ${rule.target}`;
+                    createListBtn.innerText = 'Save Set List';
+                    createIndivBtn.classList.add('hidden');
+                }
+            } else {
+                nameInput.value = '';
+                titleEl.innerText = 'Armor Sets Explorer';
+                createListBtn.innerText = 'Create Set List Rule';
+                createIndivBtn.classList.remove('hidden');
+            }
+
+            const setsModal = document.getElementById('modal-armor-sets');
+            const setsContent = document.getElementById('sets-modal-content');
+            setsModal.classList.remove('hidden');
+            void setsModal.offsetWidth;
+            setsContent.classList.remove('scale-95', 'opacity-0');
+            setsContent.classList.add('scale-100', 'opacity-100');
+            renderSetsExplorer();
+        }
+
+        function closeSetsModal() {
+            const setsModal = document.getElementById('modal-armor-sets');
+            const setsContent = document.getElementById('sets-modal-content');
+            setsContent.classList.remove('scale-100', 'opacity-100');
+            setsContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { setsModal.classList.add('hidden'); }, 200);
+        }
+
+        function getFilteredSetsForExplorer() {
+            const query = (document.getElementById('sets-search-input').value || '').trim().toLowerCase();
+            return getAllKnownSets().filter(setObj => {
+                if (setsExplorerFilter === 'owned' && setObj.owned.total === 0) return false;
+                if (setsExplorerFilter === 'selected' && !selectedSetNames.has(setObj.name)) return false;
+                if (!query) return true;
+                if (setObj.name.toLowerCase().includes(query)) return true;
+                return setObj.perks.some(p =>
+                    p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query)
+                );
+            });
+        }
+
+        function renderSetsExplorer() {
+            const grid = document.getElementById('sets-explorer-grid');
+            const filtered = getFilteredSetsForExplorer();
+            const count = selectedSetNames.size;
+
+            document.getElementById('sets-selected-count').innerText = count;
+            document.getElementById('sets-selected-filter-count').innerText = count;
+            document.getElementById('btn-sets-create-list').disabled = count === 0;
+            document.getElementById('btn-sets-create-individual').disabled = count === 0;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500 italic">No armor sets match your current search or filter.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(setObj => {
+                const isSelected = selectedSetNames.has(setObj.name);
+                const owned = setObj.owned;
+                const classParts = [];
+                if (owned.Titan > 0) classParts.push(`T:${owned.Titan}`);
+                if (owned.Hunter > 0) classParts.push(`H:${owned.Hunter}`);
+                if (owned.Warlock > 0) classParts.push(`W:${owned.Warlock}`);
+                const ownedBadge = owned.total > 0
+                    ? `<span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-500/30">${owned.total} owned${classParts.length ? ' (' + classParts.join(' ') + ')' : ''}</span>`
+                    : `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-gray-800 text-gray-500 border border-gray-700">0 in CSV</span>`;
+
+                const perksHtml = setObj.perks.length > 0
+                    ? setObj.perks.map(p => `
+                        <div class="bg-emerald-950/25 border border-emerald-900/40 rounded-lg px-3 py-2">
+                            <div class="text-xs font-bold text-emerald-400">${p.count}-Piece: ${p.name}</div>
+                            <div class="text-[11px] text-gray-300/80 leading-relaxed mt-0.5">${p.description}</div>
+                        </div>
+                    `).join('')
+                    : `<div class="text-xs text-gray-500 italic py-1">Legacy / non-set-bonus armor set (no Bungie set perks).</div>`;
+
+                return `
+                    <div class="set-explorer-card cursor-pointer rounded-xl p-4 border transition-all flex flex-col gap-3 ${isSelected ? 'bg-indigo-950/40 border-indigo-400 shadow-[0_0_15px_rgba(99,102,241,0.2)]' : 'bg-gray-900/70 border-gray-700/80 hover:border-gray-500'}" data-set-name="${setObj.name.replace(/"/g, '&quot;')}">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <input type="checkbox" class="form-checkbox h-4 w-4 text-indigo-500 rounded border-gray-600 bg-black pointer-events-none shrink-0" ${isSelected ? 'checked' : ''}>
+                                <h4 class="text-base font-bold text-white leading-tight">${setObj.name}</h4>
+                            </div>
+                            ${ownedBadge}
+                        </div>
+                        <div class="space-y-2">${perksHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectVisibleSets() {
+            getFilteredSetsForExplorer().forEach(s => selectedSetNames.add(s.name));
+            renderSetsExplorer();
+        }
+
+        function createOrUpdateSetListRule() {
+            if (selectedSetNames.size === 0) return;
+            const setsArray = Array.from(selectedSetNames).sort();
+            const rawName = (document.getElementById('sets-list-name').value || '').trim();
+            const listName = rawName || `Kept Armor Sets (${setsArray.length})`;
+
+            if (editingSetListRuleId) {
+                const rule = rules.find(r => r.id === editingSetListRuleId);
+                if (rule) {
+                    rule.target = listName;
+                    rule.sets = setsArray;
+                    const opts = getOptionsForTarget('SetList', setsArray);
+                    if (rule.archetypes) rule.archetypes.available = opts.archetypes;
+                    if (rule.tertiary) rule.tertiary.available = opts.tertiary;
+                    if (rule.tuning) rule.tuning.available = opts.tuning;
+                    savePreferences();
+                    renderRulesList();
+                    closeSetsModal();
+                    showToast(`Updated "${listName}" (${setsArray.length} sets)`, "success");
+                }
+                return;
+            }
+
+            const options = getOptionsForTarget('SetList', setsArray);
+            const rule = {
+                id: 'rule_' + Date.now(),
+                type: 'SetList',
+                target: listName,
+                sets: setsArray,
+                classes: [...MASTER_CLASSES],
+                slots: { kept: options.slots.length ? [...options.slots] : ['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items'], keepOnePerSet: true },
+                archetypes: { keepAll: true, kept: [], available: options.archetypes },
+                tertiary: { keepAll: true, kept: [], available: options.tertiary },
+                tuning: { keepAll: true, kept: [], available: options.tuning }
+            };
+
+            rules.unshift(rule);
+            savePreferences();
+            renderRulesList();
+            closeSetsModal();
+            showToast(`Created Set List "${listName}" (${setsArray.length} sets)`, "success");
+        }
+
+        function createIndividualSetRules() {
+            if (selectedSetNames.size === 0) return;
+            let added = 0;
+            Array.from(selectedSetNames).sort().reverse().forEach((setName, idx) => {
+                if (rules.some(r => r.type === 'Set' && r.target === setName)) return;
+                const options = getOptionsForTarget('Set', setName);
+                const rule = {
+                    id: 'rule_' + (Date.now() + idx),
+                    type: 'Set',
+                    target: setName,
+                    classes: [...MASTER_CLASSES],
+                    slots: { kept: options.slots.length ? [...options.slots] : ['Helmets', 'Gauntlets', 'Chest Armor', 'Leg Armor', 'Class Items'], keepOnePerSet: true },
+                    archetypes: { keepAll: true, kept: [], available: options.archetypes },
+                    tertiary: { keepAll: true, kept: [], available: options.tertiary },
+                    tuning: { keepAll: true, kept: [], available: options.tuning }
+                };
+                rules.unshift(rule);
+                added++;
+            });
+
+            savePreferences();
+            renderRulesList();
+            closeSetsModal();
+            if (added > 0) showToast(`Added ${added} Set rule${added > 1 ? 's' : ''}`, "success");
+            else showToast("Selected sets already have individual rules.", "info");
         }
 
         function openModal() {
@@ -891,6 +1273,7 @@
                 if (type === 'Piece' && name === target && !isExotic) matches = true;
                 if (type === 'Exotic' && name === target && isExotic) matches = true;
                 if (type === 'Set' && set === target && !isExotic) matches = true;
+                if (type === 'SetList' && Array.isArray(target) && target.includes(set) && !isExotic) matches = true;
                 if (type === 'AllSets' && !isExotic) matches = true;
                 if (type === 'Archetype' && arch === target) matches = true;
 
@@ -935,13 +1318,15 @@
                 let slot = getSlotGroup(row);
                 let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']));
                 let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']));
+                let itemClass = getItemClass(row);
 
                 // 1. Evaluate Rule Target Base Match
                 let matchTarget = false;
                 if (rule.type === 'Piece' && name === rule.target && !isExotic) matchTarget = true;
                 if (rule.type === 'Exotic' && name === rule.target && isExotic) matchTarget = true;
-                if (rule.type === 'Set' && set === rule.target && !isExotic) matchTarget = true;
-                if (rule.type === 'AllSets' && !isExotic) matchTarget = true;
+                if (rule.type === 'Set' && set === rule.target && !isExotic && ruleMatchesClass(rule, itemClass)) matchTarget = true;
+                if (rule.type === 'SetList' && Array.isArray(rule.sets) && rule.sets.includes(set) && !isExotic && ruleMatchesClass(rule, itemClass)) matchTarget = true;
+                if (rule.type === 'AllSets' && !isExotic && ruleMatchesClass(rule, itemClass)) matchTarget = true;
                 if (rule.type === 'Archetype' && arch === rule.target) matchTarget = true;
 
                 if (!matchTarget) return;
@@ -950,7 +1335,7 @@
                 counts.totalSlots++;
 
                 // 2. Cascade Filter: Slots
-                let matchSlot = (rule.type !== 'Set' && rule.type !== 'AllSets') || rule.slots.kept.includes(slot);
+                let matchSlot = (rule.type !== 'Set' && rule.type !== 'SetList' && rule.type !== 'AllSets') || rule.slots.kept.includes(slot);
                 if (!matchSlot) return;
 
                 counts.archetypes[arch] = (counts.archetypes[arch] || 0) + 1;
@@ -989,6 +1374,7 @@
                 id: 'rule_' + Date.now(),
                 type: type,
                 target: target,
+                classes: [...MASTER_CLASSES],
                 slots: { kept: [...options.slots], keepOnePerSet: true },
                 archetypes: { keepAll: true, kept: [], available: options.archetypes },
                 tertiary: { keepAll: true, kept: [], available: options.tertiary },
@@ -1020,8 +1406,10 @@
                 let badgeColor = rule.type === 'Exotic' ? 'bg-yellow-900/50 text-yellow-400 border-yellow-500/30' : 
                                  rule.type === 'Piece' ? 'bg-purple-900/50 text-purple-400 border-purple-500/30' : 
                                  rule.type === 'Set' ? 'bg-blue-900/50 text-blue-400 border-blue-500/30' : 
+                                 rule.type === 'SetList' ? 'bg-indigo-900/50 text-indigo-300 border-indigo-500/30' :
                                  rule.type === 'AllSets' ? 'bg-orange-900/50 text-orange-400 border-orange-500/30' :
                                  'bg-emerald-900/50 text-emerald-400 border-emerald-500/30';
+                let badgeLabel = rule.type === 'SetList' ? 'Set List' : rule.type;
 
                 let targetSetName = null;
                 if (rule.type === 'Set') {
@@ -1060,27 +1448,82 @@
                     }
                 }
 
+                let setListHtml = '';
+                if (rule.type === 'SetList') {
+                    const setsArr = rule.sets || [];
+                    setListHtml = `
+                        <div class="mb-4 bg-indigo-950/20 border border-indigo-500/30 rounded-xl p-3">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">Included Armor Sets (${setsArr.length})</span>
+                                <button class="btn-edit-set-list text-xs font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white px-3 py-1 rounded-lg transition-colors flex items-center gap-1.5" data-rule-id="${rule.id}">
+                                    <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    Edit Sets &amp; View Perks
+                                </button>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                ${setsArr.length === 0 ? `<span class="text-xs text-gray-500 italic">No sets selected. Click "Edit Sets &amp; View Perks" to add sets.</span>` : ''}
+                                ${setsArr.map(sName => {
+                                    const perks = getSetPerksList(sName);
+                                    const perkTip = perks.length ? perks.map(p => `<div class="mb-1 last:mb-0"><span class="text-emerald-400 font-bold">${p.count}pc ${p.name}:</span> <span class="text-gray-300">${p.description}</span></div>`).join('') : '<span class="text-gray-400">No set bonus perks</span>';
+                                    return `
+                                        <div class="relative group/setpill inline-flex items-center gap-1.5 bg-gray-900 border border-indigo-500/40 px-2.5 py-1 rounded-lg text-xs text-indigo-100 font-semibold">
+                                            <span>${sName}</span>
+                                            <button class="btn-remove-set-from-list text-gray-500 hover:text-red-400 transition-colors" data-rule-id="${rule.id}" data-set-name="${sName.replace(/"/g, '&quot;')}" title="Remove set">
+                                                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                            </button>
+                                            <div class="hidden group-hover/setpill:block absolute bottom-full left-0 mb-2 w-72 bg-gray-950 text-[11px] p-3 rounded-lg shadow-2xl border border-gray-700 z-50 pointer-events-none">${perkTip}</div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let classFilterHtml = '';
+                if (rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets') {
+                    const activeClasses = Array.isArray(rule.classes) ? rule.classes : MASTER_CLASSES;
+                    classFilterHtml = `
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mr-1">Classes:</span>
+                            ${MASTER_CLASSES.map(cls => {
+                                const checked = activeClasses.includes(cls) ? 'checked' : '';
+                                return `
+                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${checked ? 'bg-blue-900/40 border-blue-500/40 text-blue-200' : 'bg-gray-900/60 border-gray-700 text-gray-500'}">
+                                        <input type="checkbox" class="class-cb form-checkbox h-3.5 w-3.5 text-blue-500 rounded border-gray-600 bg-black cursor-pointer" data-rule-id="${rule.id}" data-val="${cls}" ${checked}>
+                                        <span>${cls}</span>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
                 let cascadeCounts = getCascadingCounts(rule);
 
                 html += `
                     <div class="glass-panel p-5 rounded-2xl border border-gray-700/80 shadow-lg relative rule-card" data-id="${rule.id}">
-                        <div class="flex justify-between items-center mb-4 border-b border-gray-700/50 pb-3">
+                        <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3 mb-4 border-b border-gray-700/50 pb-3">
                             <div class="flex items-center gap-3">
-                                <span class="px-3 py-1 rounded-md text-xs font-bold border uppercase tracking-wider ${badgeColor}">${rule.type}</span>
+                                <span class="px-3 py-1 rounded-md text-xs font-bold border uppercase tracking-wider ${badgeColor}">${badgeLabel}</span>
                                 <h3 class="text-xl font-bold text-gray-100">${rule.target}</h3>
                             </div>
-                            <button class="btn-delete-rule text-gray-500 hover:text-red-400 transition-colors p-1" data-rule-id="${rule.id}" title="Delete Rule">
-                                <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </button>
+                            <div class="flex items-center justify-between md:justify-end gap-4">
+                                ${classFilterHtml}
+                                <button class="btn-delete-rule text-gray-500 hover:text-red-400 transition-colors p-1" data-rule-id="${rule.id}" title="Delete Rule">
+                                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
                         </div>
                         
                         ${setBonusHtml}
+                        ${setListHtml}
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 `;
 
-                if (rule.type === 'Set' || rule.type === 'AllSets') html += buildSlotColumn(rule.id, rule.slots, cascadeCounts.slots, rule.type);
-                if (rule.type === 'Piece' || rule.type === 'Exotic' || rule.type === 'Set' || rule.type === 'AllSets' || rule.type === 'Archetype') html += buildDynamicColumn(rule, 'archetypes', 'Archetypes', cascadeCounts.archetypes, cascadeCounts.totalArch);
+                if (rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets') html += buildSlotColumn(rule.id, rule.slots, cascadeCounts.slots, rule.type);
+                if (rule.type === 'Piece' || rule.type === 'Exotic' || rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets' || rule.type === 'Archetype') html += buildDynamicColumn(rule, 'archetypes', 'Archetypes', cascadeCounts.archetypes, cascadeCounts.totalArch);
                 html += buildDynamicColumn(rule, 'tertiary', 'Tertiary', cascadeCounts.tertiary, cascadeCounts.totalTert);
                 html += buildDynamicColumn(rule, 'tuning', 'Tuning', cascadeCounts.tuning, cascadeCounts.totalTuning);
 
@@ -1125,7 +1568,7 @@
             
             html += `</ul>`;
 
-            if (ruleType === 'Set' || ruleType === 'AllSets') {
+            if (ruleType === 'Set' || ruleType === 'SetList' || ruleType === 'AllSets') {
                 let keepOneChecked = slotsData.keepOnePerSet !== false ? 'checked' : '';
                 html += `
                     <label class="flex items-center gap-2 mt-2 pt-3 border-t border-gray-700/50 cursor-pointer group">
@@ -1252,9 +1695,10 @@
                 let tert = capStats(clean(row['Tertiary Stat']) || clean(row['TertiaryStat']) || clean(row['Tertiary']) || 'None');
                 let tuning = capStats(clean(row['Tuning Stat']) || clean(row['TuningStat']) || clean(row['Tuning']) || 'None');
                 let slot = getSlotGroup(row);
+                let itemClass = getItemClass(row);
                 let inLoadout = clean(row['Loadouts']) !== '';
 
-                let itemObj = { original: row, name, arch, tert, tuning, slot, tierNum, baseTotal, inLoadout, rowIndex, finalTag: 'junk' };
+                let itemObj = { original: row, name, arch, tert, tuning, slot, itemClass, tierNum, baseTotal, inLoadout, rowIndex, finalTag: 'junk' };
 
                 if (isExotic && !processExotics) {
                     itemObj.finalTag = row['Tag'] || ''; // Preserve original
@@ -1265,8 +1709,9 @@
 
                 let matchedRule = rules.find(r => r.type === 'Exotic' && r.target === name)
                                || rules.find(r => r.type === 'Piece' && r.target === name) 
-                               || rules.find(r => r.type === 'Set' && r.target === set)
-                               || rules.find(r => r.type === 'AllSets')
+                               || rules.find(r => r.type === 'Set' && r.target === set && ruleMatchesClass(r, itemClass))
+                               || rules.find(r => r.type === 'SetList' && Array.isArray(r.sets) && r.sets.includes(set) && ruleMatchesClass(r, itemClass))
+                               || rules.find(r => r.type === 'AllSets' && ruleMatchesClass(r, itemClass))
                                || rules.find(r => r.type === 'Archetype' && r.target === arch);
 
                 if (matchedRule) {
@@ -1332,7 +1777,7 @@
                     let slot = itemsForName[0].slot;
                     
                     // Pass 1: Slot Filter (Strict, no fallback)
-                    if ((rule.type === 'Set' || rule.type === 'AllSets') && !rule.slots.kept.includes(slot)) {
+                    if ((rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets') && !rule.slots.kept.includes(slot)) {
                         continue; 
                     }
 
@@ -1379,7 +1824,7 @@
                     // Salvage Level 3: Slot was explicitly checked, but NO archetypes matched. Keep the best piece for this slot.
                     if (!anyArchetypeKeptForThisName && itemsForName.length > 0) {
                         let shouldSalvage = true;
-                        if (rule.type === 'Set' || rule.type === 'AllSets') {
+                        if (rule.type === 'Set' || rule.type === 'SetList' || rule.type === 'AllSets') {
                             shouldSalvage = rule.slots.keepOnePerSet !== false;
                         }
                         if (shouldSalvage) {
