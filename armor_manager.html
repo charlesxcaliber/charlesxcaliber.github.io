@@ -1141,6 +1141,7 @@
 
         function renderSetsExplorer() {
             const grid = document.getElementById('sets-explorer-grid');
+            const prevScrollTop = grid.scrollTop;
             const filtered = getFilteredSetsForExplorer();
             const count = selectedSetNames.size;
 
@@ -1187,6 +1188,7 @@
                     </div>
                 `;
             }).join('');
+            grid.scrollTop = prevScrollTop;
         }
 
         function selectVisibleSets() {
@@ -1686,8 +1688,9 @@
                                 ${dataObj.kept.map(item => {
                                     let c = countsObj[item] || 0;
                                     let cClass = c === 0 ? 'bg-red-900/30 border-red-500/30 text-red-400' : 'bg-blue-900/50 border-blue-500/30 text-blue-300';
+                                    let keptTooltip = key === 'archetypes' ? `<div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/tooltip:block bg-gray-950 text-xs text-blue-300 p-2 rounded shadow-xl border border-gray-700 z-50 pointer-events-none">${getArchetypeTooltip(item)}</div>` : '';
                                     return `
-                                    <li class="flex items-center justify-between bg-gray-900 border border-blue-500/30 p-2 rounded-lg">
+                                    <li class="relative group/tooltip flex items-center justify-between bg-gray-900 border border-blue-500/30 p-2 rounded-lg">
                                         <div class="flex items-center gap-2 overflow-hidden">
                                             <span class="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0"></span>
                                             <span class="text-xs text-blue-100 truncate font-semibold select-none">${item}</span>
@@ -1696,6 +1699,7 @@
                                         <button class="btn-remove-item text-gray-500 hover:text-red-400 p-1 transition-colors shrink-0" data-rule-id="${rule.id}" data-key="${key}" data-val="${item.replace(/"/g, '&quot;')}">
                                             <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                         </button>
+                                        ${keptTooltip}
                                     </li>
                                     `;
                                 }).join('')}

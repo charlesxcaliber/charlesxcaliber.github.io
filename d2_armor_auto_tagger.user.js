@@ -28,6 +28,20 @@
         'Paragon', 'Powerhouse', 'Reaver', 'Siegebreaker', 'Skirmisher', 'Specialist'
     ];
     const MASTER_ARCHETYPES = new Set(MASTER_ARCHETYPES_LIST);
+    const ARCHETYPE_DEFINITIONS = {
+        Brawler: { primary: 'Health', secondary: 'Melee' },
+        Siegebreaker: { primary: 'Health', secondary: 'Grenade' },
+        Colossus: { primary: 'Health', secondary: 'Super' },
+        Bulwark: { primary: 'Health', secondary: 'Class' },
+        Paragon: { primary: 'Melee', secondary: 'Super' },
+        Reaver: { primary: 'Melee', secondary: 'Class' },
+        Skirmisher: { primary: 'Melee', secondary: 'Weapons' },
+        Grenadier: { primary: 'Grenade', secondary: 'Super' },
+        Demolitionist: { primary: 'Grenade', secondary: 'Class' },
+        Gunner: { primary: 'Grenade', secondary: 'Weapons' },
+        Powerhouse: { primary: 'Super', secondary: 'Weapons' },
+        Specialist: { primary: 'Class', secondary: 'Weapons' }
+    };
     const ARMOR_STAT_HASHES = {
         392767087: 'Health',
         4244567218: 'Melee',
@@ -782,6 +796,30 @@
                 flex-direction: column;
                 gap: 8px;
             }
+            .d2am-tip-wrap {
+                position: relative;
+                display: inline-flex;
+            }
+            .d2am-tip-box {
+                display: none;
+                position: absolute;
+                bottom: calc(100% + 6px);
+                left: 50%;
+                transform: translateX(-50%);
+                background: #030712;
+                border: 1px solid #374151;
+                border-radius: 6px;
+                padding: 6px 8px;
+                font-size: 10px;
+                color: #93c5fd;
+                white-space: nowrap;
+                z-index: 60;
+                pointer-events: none;
+                box-shadow: 0 8px 20px rgba(0,0,0,0.65);
+            }
+            .d2am-tip-wrap:hover .d2am-tip-box {
+                display: block;
+            }
         `;
         document.head.appendChild(style);
     }
@@ -843,6 +881,24 @@
         renderDrawer();
     }
 
+    function saveScrollPositions() {
+        const saved = {};
+        ['d2am-sets-grid', 'd2am-chase-list', 'd2am-rules-list', 'd2am-keep-list', 'd2am-junk-list'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) saved[id] = el.scrollTop;
+        });
+        return saved;
+    }
+
+    function restoreScrollPositions(saved) {
+        if (!saved) return;
+        Object.entries(saved).forEach(([id, top]) => {
+            const el = document.getElementById(id);
+            if (el && top > 0) el.scrollTop = top;
+        });
+    }
+
+    // --- Render Dispatcher ---
     function renderDrawer() {
         const config = loadSavedConfig();
         const badge = document.getElementById('d2am-rules-badge');
@@ -861,10 +917,12 @@
 
         if (!drawerExpanded) return;
 
+        const savedScroll = saveScrollPositions();
         if (activeTab === 'feed') renderFeedTab(visibleFeedItems);
         else if (activeTab === 'rules') renderRulesTab(config);
         else if (activeTab === 'sets') renderSetsTab(config);
         else if (activeTab === 'chase') renderChaseTab(config);
+        restoreScrollPositions(savedScroll);
     }
 
     // --- TAB 1: Keep / Junk Feed ---
@@ -1019,7 +1077,12 @@
                         <div style="display:flex;flex-wrap:wrap;gap:4px;">
                             ${options.map((opt) => {
                                 const active = (data.kept || []).includes(opt);
-                                return `<button class="d2am-chip ${active ? 'active' : ''} d2am-toggle-chip" data-rule-id="${rule.id}" data-key="${key}" data-val="${opt.replace(/"/g, '&quot;')}">${opt}</button>`;
+                                const def = key === 'archetypes' ? ARCHETYPE_DEFINITIONS[opt] : null;
+                                const btnHtml = `<button class="d2am-chip ${active ? 'active' : ''} d2am-toggle-chip" data-rule-id="${rule.id}" data-key="${key}" data-val="${opt.replace(/"/g, '&quot;')}">${opt}</button>`;
+                                if (def) {
+                                    return `<span class="d2am-tip-wrap">${btnHtml}<span class="d2am-tip-box"><div><span style="color:#9ca3af;">Primary:</span> <b>${def.primary}</b></div><div><span style="color:#9ca3af;">Secondary:</span> <b>${def.secondary}</b></div></span></span>`;
+                                }
+                                return btnHtml;
                             }).join('')}
                         </div>
                     ` : ''}
@@ -1246,6 +1309,7 @@
 
     // --- TAB 3: Armor Sets Explorer inside DIM ---
     function renderSetsTab(config) {
+        const savedScroll = saveScrollPositions();
         const container = document.getElementById('d2am-tab-content');
         const allSets = getAllManifestSetsWithPerks();
         const q = setsSearchQuery.trim().toLowerCase();
@@ -1380,6 +1444,7 @@
                 switchTab('rules');
             });
         }
+        restoreScrollPositions(savedScroll);
     }
 
     // --- TAB 4: Chase View (Activities, % Collected, Ghost Mod Recommendation) ---
@@ -1520,6 +1585,7 @@
     }
 
     function renderChaseTab(config) {
+        const savedScroll = saveScrollPositions();
         const container = document.getElementById('d2am-tab-content');
         const activities = computeChasePlan(config);
 
@@ -1546,7 +1612,7 @@
                     `).join('')}
                 </div>
             </div>
-            <div style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;">
+            <div id="d2am-chase-list" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px;">
                 ${activities.length === 0 ? `
                     <div style="text-align:center;color:#6b7280;font-size:12px;padding:30px 14px;line-height:1.5;">
                         No Set or Set List rules found for this class.<br>
@@ -1604,6 +1670,7 @@
                 renderChaseTab(config);
             });
         });
+        restoreScrollPositions(savedScroll);
     }
 
     // --- Bootstrapping ---
